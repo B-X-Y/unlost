@@ -104,7 +104,9 @@ jobs:
         run: cargo check --workspace --all-targets --locked
 
   build:
-    name: Release build (${{ matrix.name }})
+    # No matrix value in the name: when the job is skipped, GitHub would show the
+    # expression unexpanded. It appends the matrix values itself when the job runs.
+    name: Release build
     if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
