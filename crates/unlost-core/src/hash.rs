@@ -103,9 +103,19 @@ impl Hasher {
     pub fn finish(self) -> String {
         match self.0 {
             State::Blake3(h) => h.finalize().to_hex().to_string(),
-            State::Sha256(h) => format!("{:x}", h.finalize()),
+            State::Sha256(h) => to_hex(&h.finalize()),
         }
     }
+}
+
+fn to_hex(bytes: &[u8]) -> String {
+    const DIGITS: &[u8; 16] = b"0123456789abcdef";
+    let mut hex = String::with_capacity(bytes.len() * 2);
+    for &byte in bytes {
+        hex.push(DIGITS[usize::from(byte >> 4)] as char);
+        hex.push(DIGITS[usize::from(byte & 0x0f)] as char);
+    }
+    hex
 }
 
 const BUFFER_SIZE: usize = 1 << 20;
