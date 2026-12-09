@@ -63,6 +63,26 @@ cargo install tauri-cli --version "^2"
 cd desktop; cargo tauri build
 ```
 
+## Continuous integration
+
+GitHub Actions workflows live in `.github/workflows/`:
+
+| Workflow | When | What |
+|---|---|---|
+| `ci.yml` | Every push to `main` and every pull request | `cargo fmt --check`; a syntax check of the UI scripts and Tauri config; Clippy with warnings as errors and all tests on Linux and Windows; rustdoc with warnings as errors; a build with the minimum Rust version from `Cargo.toml` (`rust-version`) |
+| `ci.yml` (manual) | **Actions → CI → Run workflow** | All of the above plus macOS, and optimized release builds for Linux, Windows and macOS, downloadable from the run page |
+| `audit.yml` | Dependency changes, every Monday, or manually | `cargo audit` against the RustSec advisory database |
+
+macOS only runs manually because GitHub bills macOS minutes at 10× (and Windows at 2×) for private repositories.
+
+To run the same checks locally:
+
+```powershell
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+```
+
 ## Command line
 
 ```text
