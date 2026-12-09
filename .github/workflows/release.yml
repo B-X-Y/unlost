@@ -1,0 +1,169 @@
+name: Release
+
+# Push a tag like v0.2.0 (matching `version` in Cargo.toml) to build installers for
+# Windows, macOS and Linux plus the command-line tool, and attach them, with a
+# SHA256SUMS.txt, to a *draft* GitHub release. Review the draft, then publish it.
+#
+# "Run workflow" (manual) is a dry run: the same builds, uploaded as workflow
+# artifacts instead of a release.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  # Tauri's Linux dependencies (https://v2.tauri.app/start/prerequisites/#linux),
+  # plus patchelf for the AppImage.
+  LINUX_DEPS: libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+
+jobs:
+  prepare:
+    name: Prepare release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read version from Cargo.toml
+        id: version
+        run: echo "version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Check the tag matches the version
+        if: github.event_name == 'push'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $VERSION in Cargo.toml. Set [workspace.package] version to match, then tag again."
+            exit 1
+          fi
+
+      - name: Create draft release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists; its files will be replaced."
+          else
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes --title "Unlost $GITHUB_REF_NAME"
+          fi
+
+  build:
+    name: Build
+    needs: prepare
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows-x64
+          - os: macos-latest
+            name: macos-arm64
+          # The oldest available Ubuntu, so the AppImage runs on as many
+          # distributions as possible (it needs at least this glibc version).
+          - os: ubuntu-22.04
+            name: linux-x64
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y $LINUX_DEPS
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
+      - name: Build installers
+        working-directory: desktop
+        env:
+          # Lets the AppImage tooling run without FUSE on the runner.
+          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: npx --yes @tauri-apps/cli@^2 build --ci
+
+      - name: Build command-line tool
+        run: cargo build --release --locked -p unlost-cli
+
+      - name: Collect files
+        run: |
+          shopt -s nullglob
+          mkdir dist
+          bundle=target/release/bundle
+          cli="unlost-cli-$VERSION-${{ matrix.name }}"
+          case "$RUNNER_OS" in
+            Windows)
+              cp "$bundle"/msi/*.msi "$bundle"/nsis/*.exe dist/
+              (cd target/release && 7z a "$GITHUB_WORKSPACE/dist/$cli.zip" unlost.exe)
+              ;;
+            macOS)
+              cp "$bundle"/dmg/*.dmg dist/
+              tar -czf "dist/$cli.tar.gz" -C target/release unlost
+              ;;
+            Linux)
+              cp "$bundle"/deb/*.deb "$bundle"/rpm/*.rpm "$bundle"/appimage/*.AppImage dist/
+              tar -czf "dist/$cli.tar.gz" -C target/release unlost
+              ;;
+          esac
+          ls -l dist
+          # At least one installer plus the command-line archive.
+          [ "$(ls dist | wc -l)" -ge 2 ]
+
+      - name: Attach to the draft release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+
+      - name: Upload as workflow artifact (dry run)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: unlost-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  checksums:
+    name: Checksums
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Add SHA256SUMS.txt to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir assets
+          cd assets
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --skip-existing
+          rm -f SHA256SUMS.txt
+          sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$GITHUB_REF_NAME" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber

@@ -72,6 +72,7 @@ GitHub Actions workflows live in `.github/workflows/`:
 | `ci.yml` | Every push to `main` and every pull request | `cargo fmt --check`; a syntax check of the UI scripts and Tauri config; Clippy with warnings as errors and all tests on Linux and Windows; rustdoc with warnings as errors; a build with the minimum Rust version from `Cargo.toml` (`rust-version`) |
 | `ci.yml` (manual) | **Actions → CI → Run workflow** | All of the above plus macOS, and optimized release builds for Linux, Windows and macOS, downloadable from the run page |
 | `audit.yml` | Dependency changes, every Monday, or manually | `cargo audit` against the RustSec advisory database |
+| `release.yml` | A pushed `v*` tag, or manually as a dry run | Installers for Windows, macOS and Linux plus the command-line tool, attached to a draft release (see [Releasing](#releasing)) |
 | `dependabot.yml` | Every Monday | Pull requests updating Cargo dependencies and GitHub Actions: Tauri crates together, other compatible updates together, breaking updates one by one |
 
 macOS only runs manually because GitHub bills macOS minutes at 10× (and Windows at 2×) for private repositories.
@@ -83,6 +84,38 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 ```
+
+## Releasing
+
+The version lives in one place: `version` under `[workspace.package]` in the root `Cargo.toml`. The app, installers and CLI all take it from there.
+
+1. Set the new version, e.g. `version = "0.2.0"`, and run `cargo check` so `Cargo.lock` picks it up. Commit both and push.
+2. Tag the commit and push the tag:
+
+   ```powershell
+   git tag v0.2.0
+   git push origin v0.2.0
+   ```
+
+3. The **Release** workflow checks that the tag matches the version, then creates a **draft** release with generated notes and attaches:
+
+   | Platform | Files |
+   |---|---|
+   | Windows x64 | `.msi` installer, `-setup.exe` (NSIS) installer, `unlost-cli-…-windows-x64.zip` |
+   | macOS (Apple Silicon) | `.dmg`, `unlost-cli-…-macos-arm64.tar.gz` |
+   | Linux x64 | `.AppImage`, `.deb`, `.rpm`, `unlost-cli-…-linux-x64.tar.gz` |
+   | All | `SHA256SUMS.txt` |
+
+4. Review the draft on GitHub's Releases page and publish it.
+
+To try the builds without releasing anything, open **Actions → Release → Run workflow**. The installers then appear as downloadable artifacts on the run page for 7 days. A full run uses roughly 100–150 billed minutes on a private repository, mostly for macOS.
+
+The installers are not code-signed, since that needs paid certificates:
+
+- **Windows** shows a SmartScreen warning on first launch: *More info → Run anyway*.
+- **macOS**: the app is ad-hoc signed. The first time, right-click it and choose *Open*, or allow it under *System Settings → Privacy & Security*.
+
+To sign properly later, add a Windows code-signing certificate, or an Apple Developer ID with notarization, following [Tauri's distribution guides](https://v2.tauri.app/distribute/).
 
 ## Command line
 
