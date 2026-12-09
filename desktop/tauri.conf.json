@@ -1,7 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Unlost",
-  "version": "0.1.0",
   "identifier": "app.unlost.verifier",
   "build": {
     "frontendDist": "ui"
@@ -28,6 +27,9 @@
     "targets": "all",
     "category": "Utility",
     "shortDescription": "Verify that backups are complete and undamaged",
+    "macOS": {
+      "signingIdentity": "-"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
