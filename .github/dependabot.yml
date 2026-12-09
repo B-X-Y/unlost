@@ -1,0 +1,40 @@
+# Weekly dependency update pull requests. Updates are grouped to keep the number
+# of PRs small, and every PR runs the CI workflow before it can be merged.
+# Commit messages follow Conventional Commits, e.g. "build(deps): bump tauri ...".
+
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      # Tauri and its plugins are released together and should move together.
+      tauri:
+        patterns:
+          - "tauri"
+          - "tauri-*"
+      # Every other semver-compatible update in a single PR.
+      # Major (breaking) updates still get a PR of their own.
+      cargo-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      github-actions:
+        patterns:
+          - "*"
