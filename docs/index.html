@@ -1,0 +1,244 @@
+---
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unlost: know your backup is complete before you format the card</title>
+  <meta name="description" content="Unlost compares your originals with your backups and finds files that are missing, truncated or silently corrupted. It only ever reads your originals. Desktop app and command line for Windows, macOS and Linux.">
+  <meta property="og:title" content="Unlost: backup verifier">
+  <meta property="og:description" content="Know your backup is complete and undamaged before you format the card.">
+  <meta name="theme-color" content="#3b5bdb">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+{% include header.html current="home" %}
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <img class="logo" src="assets/logo.svg" alt="">
+        <h1>Know your backup is complete <em>before you format the card</em></h1>
+        <p class="lede">Unlost compares your originals with your backups, file by file, and shows you anything that is missing, cut short or silently corrupted. Your originals are only ever read, never changed.</p>
+        <div class="actions">
+          <a class="btn primary" href="#download">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>
+            Download
+          </a>
+          <a class="btn" href="guide.html">Read the guide</a>
+        </div>
+        <p class="meta">Windows · macOS · Linux &nbsp;·&nbsp; Desktop app and command line &nbsp;·&nbsp; Works offline</p>
+        <div class="shot">
+          <picture>
+            <source srcset="assets/results-dark.png" media="(prefers-color-scheme: dark)">
+            <img src="assets/results-light.png" width="2360" height="1400" alt="Unlost after a full check of a memory card against two backups: one backup is fine, the other is missing 2 photos, has 1 corrupted photo and 1 video that was cut short.">
+          </picture>
+        </div>
+      </div>
+    </section>
+
+    <section class="band soft" id="how">
+      <div class="wrap">
+        <div class="section-head center">
+          <span class="eyebrow">Three steps</span>
+          <h2>Point it at the card and the backups</h2>
+          <p>No setup and no accounts. Unlost reads both sides and tells you, in plain words, whether every file made it.</p>
+        </div>
+        <div class="steps">
+          <div class="step-card">
+            <h3>Choose the originals</h3>
+            <p>A memory card, a camera import, a working drive, or a fingerprint you saved earlier. Drag and drop works too.</p>
+          </div>
+          <div class="step-card">
+            <h3>Add your backups</h3>
+            <p>One drive or several. Unlost checks them all in one run and reads each original only once.</p>
+          </div>
+          <div class="step-card">
+            <h3>Pick how thorough</h3>
+            <p>A quick check of names and sizes takes seconds. A full check compares the contents of every file.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">What it does</span>
+          <h2>Everything you need to trust a copy</h2>
+          <p>Built for photographers and videographers, and just as useful for anyone copying files they can't afford to lose.</p>
+        </div>
+        <div class="features">
+          <div class="feature">
+            <div class="glyph"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
+            <h3>Quick check</h3>
+            <p>Compares names and sizes without reading file contents. Finds missing and incomplete files in seconds.</p>
+          </div>
+          <div class="feature">
+            <div class="glyph"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/><path d="m8 11 2 2 4-4"/></svg></div>
+            <h3>Full check</h3>
+            <p>Hashes every file on both sides, so it also catches files that are damaged but still the right size. BLAKE3 or SHA-256.</p>
+          </div>
+          <div class="feature">
+            <div class="glyph"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></div>
+            <h3>Several backups at once</h3>
+            <p>Check the card against your main drive and your offsite drive in one run. Each original is read only once.</p>
+          </div>
+          <div class="feature">
+            <div class="glyph"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></div>
+            <h3>Fingerprints</h3>
+            <p>Save every file's name, size and hash in a small file. Verify against it after the card is wiped, somewhere else, or years later to catch bit rot.</p>
+          </div>
+          <div class="feature">
+            <div class="glyph"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a2 2 0 0 1 2-2h11"/></svg></div>
+            <h3>Copy missing files</h3>
+            <p>Fill the gaps in a backup. Every copy is read back and compared with the original before it is kept. Nothing is overwritten.</p>
+          </div>
+          <div class="feature">
+            <div class="glyph"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M8 17v-5M13 17V8M18 17v-9"/></svg></div>
+            <h3>Reports</h3>
+            <p>Export the results as a CSV spreadsheet or a complete JSON report, for your records or a client.</p>
+          </div>
+          <div class="feature">
+            <div class="glyph"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg></div>
+            <h3>Sensible matching</h3>
+            <p>Skips system junk like <code>.DS_Store</code> and <code>Thumbs.db</code>. Treats Mac and Windows spellings of accented names as equal. Can limit a check to RAW files.</p>
+          </div>
+          <div class="feature">
+            <div class="glyph"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg></div>
+            <h3>Honest about failing drives</h3>
+            <p>Files and folders that can't be read are reported as <em>Unreadable</em>, never silently skipped.</p>
+          </div>
+          <div class="feature">
+            <div class="glyph"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m6 9 3 3-3 3M12 15h6"/></svg></div>
+            <h3>Command line too</h3>
+            <p>The same engine as a command-line tool with clear exit codes, ready for scripts and scheduled checks.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band soft" id="read-only">
+      <div class="wrap promise">
+        <div>
+          <span class="badge-lock">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            Originals are read-only
+          </span>
+          <h2>Checking a backup should never put the originals at risk</h2>
+          <p class="muted">Unlost is built around one promise: it reads your originals and never touches them. That makes it safe to run on a card you haven't backed up yet.</p>
+          <p><a href="how-it-works.html#read-only">How the read-only guarantee works →</a></p>
+        </div>
+        <ul class="checklist">
+          <li><span>Original files are only ever opened for reading. Unlost never renames, moves, changes or deletes them.</span></li>
+          <li><span>Reports and fingerprints can't be saved inside the originals. A backup folder that sits inside the originals is skipped, and copying into it is refused.</span></li>
+          <li><span>Copying missing files is optional and writes only into the backup. Each copy goes to a temporary file, is read back and compared by hash, and only then gets its real name.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="band" id="results">
+      <div class="wrap split">
+        <div>
+          <span class="eyebrow">Plain answers</span>
+          <h2>What each result means</h2>
+          <p class="muted">Every file in the originals gets exactly one result per backup. Anything red needs your attention before you format the card.</p>
+          <p><a href="guide.html#results">Reading the results →</a></p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Result</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><span class="pill ok">OK</span></td><td>In the backup and identical. In a quick check: same name and size.</td></tr>
+              <tr><td><span class="pill bad">Missing</span></td><td>In the originals, not in the backup.</td></tr>
+              <tr><td><span class="pill bad">Corrupted</span></td><td>Same name and size, different contents. Full check only.</td></tr>
+              <tr><td><span class="pill bad">Size differs</span></td><td>Usually a copy that was interrupted.</td></tr>
+              <tr><td><span class="pill warn">Unreadable</span></td><td>Couldn't be read on one side, so it couldn't be checked.</td></tr>
+              <tr><td><span class="pill info">Only in backup</span></td><td>An extra file in the backup. Not a problem.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="band soft" id="cli">
+      <div class="wrap split">
+        <div>
+          <span class="eyebrow">Command line</span>
+          <h2>Script it, schedule it</h2>
+          <p class="muted">The <code>unlost</code> command runs the same checks as the app. It exits with <code>0</code> when everything is safely backed up, <code>1</code> when it found problems and <code>2</code> when the check couldn't run, so scripts and scheduled tasks know what happened.</p>
+          <p><a href="cli.html">Command-line reference →</a></p>
+        </div>
+        <div class="terminal" role="img" aria-label="Terminal running unlost verify on a memory card and two backups, reporting 3 problems in the first backup.">
+          <div class="bar"><span></span><span></span><span></span></div>
+<pre><span class="prompt">&gt; </span><span class="cmd">unlost verify E:\ "D:\Photos\2026-12-09 Wedding" "F:\Offsite\Wedding 2026"</span>
+
+<span class="b">Originals:</span> E:\
+           412 files, 29.4 GB
+<span class="b">Method:</span>    full check (BLAKE3 hash of every file)
+
+<span class="b">Backup:</span> D:\Photos\2026-12-09 Wedding
+  <span class="g">408</span> verified · <span class="r">2</span> missing · <span class="r">1</span> corrupted · <span class="r">1</span> size differs
+  <span class="r">MISSING      </span> DCIM/100EOSR5/IMG_0388.CR3
+  <span class="r">MISSING      </span> DCIM/100EOSR5/IMG_0389.CR3
+  <span class="r">CORRUPTED    </span> DCIM/100EOSR5/IMG_0214.CR3
+  <span class="r">SIZE DIFFERS </span> DCIM/100EOSR5/MVI_0410.MP4  885.8 MB → 336.6 MB
+
+<span class="b">Backup:</span> F:\Offsite\Wedding 2026
+  <span class="g">412</span> verified
+
+<span class="r">✖ 4 problem(s) need attention.</span></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="download">
+      <div class="wrap">
+        <div class="section-head center">
+          <span class="eyebrow">Download</span>
+          <h2>Get Unlost</h2>
+          <p>Every release has installers for the desktop app and an archive with the <code>unlost</code> command-line tool.</p>
+        </div>
+        <div class="platforms">
+          <div class="platform">
+            <h3>Windows</h3>
+            <ul>
+              <li><code>.msi</code> or <code>-setup.exe</code> installer</li>
+              <li>64-bit (x64)</li>
+              <li><code>unlost-cli-…-windows-x64.zip</code></li>
+            </ul>
+            <a class="btn primary" href="{{ site.github.releases_url }}/latest">Download for Windows</a>
+          </div>
+          <div class="platform">
+            <h3>macOS</h3>
+            <ul>
+              <li><code>.dmg</code> disk image</li>
+              <li>Apple Silicon (M1 and later)</li>
+              <li><code>unlost-cli-…-macos-arm64.tar.gz</code></li>
+            </ul>
+            <a class="btn primary" href="{{ site.github.releases_url }}/latest">Download for macOS</a>
+          </div>
+          <div class="platform">
+            <h3>Linux</h3>
+            <ul>
+              <li><code>.AppImage</code>, <code>.deb</code> or <code>.rpm</code></li>
+              <li>64-bit (x64)</li>
+              <li><code>unlost-cli-…-linux-x64.tar.gz</code></li>
+            </ul>
+            <a class="btn primary" href="{{ site.github.releases_url }}/latest">Download for Linux</a>
+          </div>
+        </div>
+        <div class="note">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>
+          <p>The installers aren't code-signed yet, so your system will ask before the first launch. On Windows choose <em>More info → Run anyway</em>. On macOS right-click the app and choose <em>Open</em>. <a href="guide.html#install">Installation help</a></p>
+        </div>
+        <p class="muted small" style="text-align:center">Every release also lists a <code>SHA256SUMS.txt</code> to check your download. Prefer building it yourself? See <a href="{{ site.github.repository_url }}#-building">Building</a>.</p>
+      </div>
+    </section>
+  </main>
+
+{% include footer.html %}
+</body>
+</html>

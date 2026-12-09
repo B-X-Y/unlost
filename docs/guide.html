@@ -1,0 +1,193 @@
+---
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guide · Unlost</title>
+  <meta name="description" content="How to install Unlost, verify a backup, read the results, copy missing files, use fingerprints and adjust settings.">
+  <meta name="theme-color" content="#3b5bdb">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+{% include header.html current="guide" %}
+
+  <main id="main">
+    <div class="doc-hero">
+      <div class="wrap">
+        <span class="eyebrow">Guide</span>
+        <h1>Using the Unlost app</h1>
+        <p>Install it, check a backup, understand the results and fix what's wrong, all without touching your originals.</p>
+      </div>
+    </div>
+
+    <div class="wrap doc">
+      <nav class="toc" aria-label="On this page">
+        <strong>On this page</strong>
+        <ol>
+          <li><a href="#install">Install</a></li>
+          <li><a href="#workflow">A safe card routine</a></li>
+          <li><a href="#verify">Verify a backup</a></li>
+          <li><a href="#results">Reading the results</a></li>
+          <li><a href="#copy">Copy missing files</a></li>
+          <li><a href="#fingerprints">Fingerprints</a></li>
+          <li><a href="#settings">Settings</a></li>
+          <li><a href="#faq">Questions</a></li>
+        </ol>
+      </nav>
+
+      <article class="prose">
+        <h2 id="install">Install</h2>
+        <p>Download the installer for your system from the <a href="{{ site.github.releases_url }}/latest">latest release</a>. The installers aren't code-signed yet, so the first launch needs one extra click.</p>
+
+        <h3>Windows</h3>
+        <p>Run the <code>.msi</code> or the <code>-setup.exe</code> installer; either works. If SmartScreen says it protected your PC, choose <em>More info → Run anyway</em>.</p>
+
+        <h3>macOS</h3>
+        <p>Open the <code>.dmg</code> and drag Unlost into Applications. The first time, right-click Unlost and choose <em>Open</em>. If macOS still refuses, open <em>System Settings → Privacy &amp; Security</em> and choose <em>Open Anyway</em> next to the message about Unlost.</p>
+
+        <h3>Linux</h3>
+        <p>Pick the package that suits your distribution:</p>
+        <pre class="code"><span class="c"># AppImage: runs on most distributions</span>
+chmod +x Unlost_*_amd64.AppImage
+./Unlost_*_amd64.AppImage
+
+<span class="c"># Debian, Ubuntu</span>
+sudo apt install ./Unlost_*_amd64.deb
+
+<span class="c"># Fedora, openSUSE</span>
+sudo dnf install ./Unlost-*.x86_64.rpm</pre>
+        <p>Want the command-line tool as well? It comes as a separate archive in each release; see <a href="cli.html#install">Command line</a>.</p>
+
+        <h2 id="workflow">A safe card routine</h2>
+        <p>Formatting a card is the moment a bad copy becomes a lost photo. This routine makes sure that never happens:</p>
+        <ol class="workflow">
+          <li><span><strong>Copy the card</strong> to your backup drive or drives the way you usually do, for example with Explorer or Finder.</span></li>
+          <li><span><strong>Optionally save a fingerprint</strong> of the card next to the backup (<a href="#fingerprints">Fingerprints</a>). It lets you prove later that the backup is complete, even after the card is wiped.</span></li>
+          <li><span><strong>Run a full check</strong> with the card as <em>Originals</em> and every backup drive under <em>Backups</em>.</span></li>
+          <li><span><strong>Fix anything red.</strong> Copy missing files with one click, replace damaged copies, then choose <em>Check again</em>.</span></li>
+          <li><span><strong>Format the card</strong> in the camera once every backup says all files are safely backed up.</span></li>
+        </ol>
+
+        <h2 id="verify">Verify a backup</h2>
+        <figure>
+          <div class="shot">
+            <picture>
+              <source srcset="assets/setup-dark.png" media="(prefers-color-scheme: dark)">
+              <img src="assets/setup-light.png" width="2360" height="1400" loading="lazy" alt="The Verify backup page: a memory card as the originals, two backup folders, and the full check selected.">
+            </picture>
+          </div>
+          <figcaption>The <em>Verify backup</em> page, ready to check a card against two backups.</figcaption>
+        </figure>
+
+        <h3>1. Originals</h3>
+        <p>Choose the folder you copied <em>from</em>: a memory card, a camera import or a working drive. You can also drop a folder or a whole card onto the window. To check against a fingerprint you saved earlier, switch to <em>Fingerprint file</em> and pick the <code>.unlost.json</code> file.</p>
+
+        <h3>2. Backups</h3>
+        <p>Add the folder that should hold the copy. Choose the folder that matches the top of the originals: if the card's <code>DCIM</code> folder was copied into <code>D:\Photos\Wedding</code>, add <code>D:\Photos\Wedding</code>. Add several backups to check them all in one go.</p>
+
+        <h3>3. How thorough?</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th></th><th>Quick check</th><th>Full check</th></tr></thead>
+            <tbody>
+              <tr><td>Compares</td><td>Names and sizes</td><td>Names, sizes and the contents of every file</td></tr>
+              <tr><td>Finds missing and incomplete files</td><td>Yes</td><td>Yes</td></tr>
+              <tr><td>Finds damaged files of the right size</td><td>No</td><td>Yes</td></tr>
+              <tr><td>Takes</td><td>Seconds</td><td>As long as reading all the data</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>For a full check, choose the hash: <strong>BLAKE3</strong> is the fastest and usually keeps up with any drive. <strong>SHA-256</strong> is the most widely supported, if you also want to check files with other tools.</p>
+        <p>Choose <em>Verify backup</em>. A bar at the bottom shows progress, speed and the time left. <em>Cancel</em> stops at any time.</p>
+
+        <h2 id="results">Reading the results</h2>
+        <figure>
+          <div class="shot">
+            <picture>
+              <source srcset="assets/results-dark.png" media="(prefers-color-scheme: dark)">
+              <img src="assets/results-light.png" width="2360" height="1400" loading="lazy" alt="Results of a full check: 4 problems found in the first backup, the second backup is OK.">
+            </picture>
+          </div>
+          <figcaption>A full check that found two missing photos, a damaged photo and a video that was cut short.</figcaption>
+        </figure>
+        <p>The banner at the top gives the verdict: either <em>All files are safely backed up</em>, or how many problems need attention. Below it:</p>
+        <ul>
+          <li><strong>One tab per backup</strong> when you checked several, each with its own count.</li>
+          <li><strong>Counters</strong> for each result. Click one to list only those files; click it again to show everything.</li>
+          <li><strong>A filter and a search box</strong> to narrow the list by result, file name or folder.</li>
+          <li><strong>The file list</strong> with sizes on both sides and details. A damaged file shows the start of both hashes. The arrow at the end of a row shows the file in Explorer or Finder.</li>
+          <li><strong><em>Export report…</em></strong> saves a CSV spreadsheet or the complete JSON report.</li>
+        </ul>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Result</th><th>What it means</th><th>What to do</th></tr></thead>
+            <tbody>
+              <tr><td><span class="pill ok">OK</span></td><td>In the backup and identical. In a quick check: same name and size.</td><td>Nothing.</td></tr>
+              <tr><td><span class="pill bad">Missing</span></td><td>In the originals, not in the backup.</td><td><a href="#copy">Copy missing files</a>.</td></tr>
+              <tr><td><span class="pill bad">Corrupted</span></td><td>Same name and size, different contents. Either the copy is damaged or the original changed after it was copied.</td><td>Delete the copy from the backup, then copy missing files.</td></tr>
+              <tr><td><span class="pill bad">Size differs</span></td><td>The copy is smaller or larger than the original, usually because the copy was interrupted.</td><td>Delete the copy from the backup, then copy missing files.</td></tr>
+              <tr><td><span class="pill warn">Unreadable</span></td><td>The file couldn't be read on one side, so it couldn't be checked. Often a failing card or drive, or missing permissions.</td><td>Reconnect the drive and check again. Copy anything you can off a failing card first.</td></tr>
+              <tr><td><span class="pill info">Only in backup</span></td><td>A file that is in the backup but not in the originals.</td><td>Nothing. It isn't counted as a problem.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>If a whole folder couldn't be read, a warning above the list says so: files inside it may show as missing until it can be read.</p>
+
+        <h2 id="copy">Copy missing files</h2>
+        <p>When a backup is missing files and the originals are a folder, the results show <em>Copy N missing files</em>. Before anything happens, Unlost tells you how many files and how much data it will copy, from where and to where. Then, for each file:</p>
+        <ol>
+          <li>The original is read, never changed.</li>
+          <li>The copy is written to a temporary <code>*.unlost-partial</code> file in the backup, keeping the same folders, and flushed to disk.</li>
+          <li>The copy is read back and compared with the original by hash.</li>
+          <li>Only if it matches does it get its real name. A file that already exists in the backup is never overwritten.</li>
+        </ol>
+        <p>Damaged or wrong-size copies are never replaced automatically: delete them from the backup yourself and copy again. When copying finishes, the old results are marked out of date; choose <em>Check again</em> to confirm the backup is now complete.</p>
+        <div class="note info">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+          <p>Copying needs the originals. When you check against a fingerprint file there is nothing to copy from, so the button doesn't appear.</p>
+        </div>
+
+        <h2 id="fingerprints">Fingerprints</h2>
+        <p>A fingerprint is a small <code>.unlost.json</code> file with the name, size and hash of every file in a folder. Keep it next to your backup. It lets you:</p>
+        <ul>
+          <li><strong>Format the card with confidence.</strong> Fingerprint the card before you copy it, and you can still prove the backup is complete after the card is wiped.</li>
+          <li><strong>Catch bit rot.</strong> Months or years later, verify a backup drive against its fingerprint to find files that silently decayed.</li>
+          <li><strong>Check drives you can't connect together.</strong> Verify a backup at a different place or time than the originals.</li>
+        </ul>
+        <p>To make one, open the <em>Fingerprint</em> page, choose the folder and the hash, then <em>Create fingerprint…</em> and choose where to save it. Unlost refuses to save it inside the folder itself. To use it, open <em>Verify backup</em> and choose <em>Originals → Fingerprint file</em>.</p>
+        <p>Fingerprints use the file filters from Settings. A fingerprint made with SHA-256 can also be checked with other tools; see <a href="cli.html#manifest">checksum lists</a>.</p>
+
+        <h2 id="settings">Settings</h2>
+        <p>Settings are remembered on this computer. The file filters apply to fingerprints as well as checks.</p>
+        <h3>Which files to compare</h3>
+        <p><strong>Skip these files and folders</strong> takes one pattern per line, not case-sensitive. A pattern without a slash, like <code>*.tmp</code>, matches names anywhere. A pattern with a slash, like <code>DCIM/MISC</code>, matches a path from the top folder. Lines starting with <code>#</code> are ignored. By default Unlost skips the system files that Windows and macOS add to drives:</p>
+        <pre class="code">.DS_Store  ._*  .Spotlight-V100  .Trashes  .fseventsd  .TemporaryItems
+.DocumentRevisions-V100  Thumbs.db  ehthumbs.db  desktop.ini
+$RECYCLE.BIN  System Volume Information</pre>
+        <p><strong>Only these file types</strong> limits a check to certain extensions, such as <code>cr3, arw, nef, dng, jpg</code>. The buttons below the box fill in common sets: <em>RAW photos</em>, <em>RAW + JPEG/HEIF</em> and <em>Video</em>.</p>
+        <h3>Matching names</h3>
+        <p><strong>Ignore upper/lower case</strong> treats <code>IMG_0001.JPG</code> and <code>img_0001.jpg</code> as the same file. Use it when a backup went through a tool or drive that changed the case of names; the results then show the name each file has in the backup.</p>
+        <p><strong>Treat accented names from Mac and Windows as equal</strong> is on by default. macOS can store “é” as “e” plus an accent mark; the names look identical but are different bytes.</p>
+        <h3>Speed</h3>
+        <p><strong>Files read at the same time, per drive.</strong> Keep 1 for hard drives and memory cards: they are fastest when read one file at a time. SSDs and NVMe drives can go faster with 4–8.</p>
+
+        <h2 id="faq">Questions</h2>
+        <h3>Is a quick check enough?</h3>
+        <p>It's a good first look: it finds missing files and interrupted copies in seconds. It can't see a file that is damaged but still the right size, so run a full check before you format a card.</p>
+        <h3>Everything shows as missing. Why?</h3>
+        <p>Unlost matches files by their path from the top folder. Check that the backup folder you added matches the top of the originals. If your import tool renames files, converts them (to DNG, for example) or sorts them into date folders, the backup can't match the card file by file; check the plain copy instead.</p>
+        <h3>Why isn't “Only in backup” a problem?</h3>
+        <p>Backups often hold more than one card. Extra files don't put the originals at risk, so they are listed but not counted.</p>
+        <h3>Does Unlost send anything over the internet?</h3>
+        <p>No. Unlost works offline. Your files, names and reports stay on your computer.</p>
+      </article>
+    </div>
+  </main>
+
+{% include footer.html %}
+</body>
+</html>

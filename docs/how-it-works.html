@@ -1,0 +1,152 @@
+---
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How it works · Unlost</title>
+  <meta name="description" content="How Unlost compares files, keeps your originals read-only, copies missing files safely, and the formats of fingerprints and reports.">
+  <meta name="theme-color" content="#3b5bdb">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+{% include header.html current="how-it-works" %}
+
+  <main id="main">
+    <div class="doc-hero">
+      <div class="wrap">
+        <span class="eyebrow">How it works</span>
+        <h1>What Unlost checks, and what it never does</h1>
+        <p>The details behind the results: how files are paired and compared, how the originals stay untouched, and what is inside a fingerprint or a report.</p>
+      </div>
+    </div>
+
+    <div class="wrap doc">
+      <nav class="toc" aria-label="On this page">
+        <strong>On this page</strong>
+        <ol>
+          <li><a href="#pairing">Pairing files</a></li>
+          <li><a href="#comparing">Comparing them</a></li>
+          <li><a href="#read-only">Read-only originals</a></li>
+          <li><a href="#copying">Copying safely</a></li>
+          <li><a href="#fingerprint-format">Fingerprint format</a></li>
+          <li><a href="#reports">Reports</a></li>
+          <li><a href="#limitations">Limitations</a></li>
+        </ol>
+      </nav>
+
+      <article class="prose">
+        <h2 id="pairing">Pairing files</h2>
+        <p>Unlost lists every file under the originals and under each backup, then pairs them by their <strong>path from the top folder</strong>: <code>DCIM/100EOSR5/IMG_0001.CR3</code> in the originals is expected at the same path in the backup.</p>
+        <ul>
+          <li><strong>Accented names</strong> are compared after Unicode normalization, so a name written by macOS (“e” plus an accent mark) matches the same name written by Windows (“é”). Turn this off with <em>Settings</em> or <code>--exact-unicode</code>.</li>
+          <li><strong>Upper and lower case</strong> can be ignored with <em>Ignore upper/lower case</em> or <code>--ignore-case</code>. The results then show the name each file has in the backup.</li>
+          <li>If two originals end up with the same name under these rules, Unlost can't tell which copy belongs to which, and reports them as <em>Unreadable</em> with an explanation instead of guessing.</li>
+          <li>Files in the backup with no original are listed as <em>Only in backup</em>.</li>
+        </ul>
+        <p>Some files are left out on purpose: the system files Windows and macOS add to drives (see <a href="guide.html#settings">Settings</a>), anything matching your own patterns or outside your chosen file types, Unlost's own temporary <code>*.unlost-partial</code> files, and symbolic links and junctions, which are skipped rather than followed.</p>
+
+        <h2 id="comparing">Comparing them</h2>
+        <p>For each pair:</p>
+        <ol>
+          <li><strong>Sizes first.</strong> If they differ, the file is <em>Size differs</em> straight away. That's almost always an interrupted copy.</li>
+          <li><strong>Then contents</strong>, in a full check only. Both files are read in full and hashed with BLAKE3 or SHA-256. Different hashes mean <em>Corrupted</em>: the copy is damaged, or the original changed after it was copied.</li>
+          <li><strong>Read errors</strong> on either side make the file <em>Unreadable</em>, with the system's error message. A folder that can't be listed is reported too, so a failing drive never looks like a clean result.</li>
+        </ol>
+        <p>With several backups, each original is hashed only once and its hash reused for every backup. With a fingerprint as the originals, the stored sizes and hashes are used and the original files aren't needed at all; the backups are hashed with the fingerprint's algorithm.</p>
+        <div class="note info">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+          <p>Why two hashes? <strong>BLAKE3</strong> is faster than SHA-256 and usually faster than the drive, so a full check takes as long as reading the data. <strong>SHA-256</strong> is the long-standing standard that almost every other tool can check, which matters for fingerprints you keep for years.</p>
+        </div>
+
+        <h2 id="read-only">Read-only originals</h2>
+        <p>Unlost is safe to run on a card you haven't backed up yet. That rests on a few rules in its core:</p>
+        <ul>
+          <li>Every read of an original goes through a single function that opens files <strong>for reading only</strong>. There's no code path that renames, moves, changes or deletes an original.</li>
+          <li>Unlost <strong>refuses to save anything inside the originals</strong>: reports and fingerprints have to go somewhere else.</li>
+          <li>If a backup folder is <strong>inside</strong> the originals, it is skipped when listing the originals, and copying into it is refused.</li>
+          <li>Writing happens only when you ask for it: saving a report or fingerprint elsewhere, or copying missing files into a backup.</li>
+        </ul>
+
+        <h2 id="copying">Copying safely</h2>
+        <p><em>Copy missing files</em> (or <code>--copy-missing</code>) never trusts a copy it hasn't checked:</p>
+        <ol>
+          <li>The original is read and written to <code>NAME.unlost-partial</code> in the backup, keeping the same folders, while it is hashed.</li>
+          <li>The temporary file is flushed to disk, then read back and hashed again.</li>
+          <li>Only if both hashes match is it renamed to its real name, with the original's modification time where the drive supports it.</li>
+          <li>If the file already exists in the backup, it is skipped and left untouched. If anything fails, or you cancel, the temporary file is removed.</li>
+        </ol>
+        <p>Corrupted and wrong-size copies are reported but never replaced automatically; deleting a file from a backup is always your decision.</p>
+
+        <h2 id="fingerprint-format">Fingerprint format</h2>
+        <p>A fingerprint is plain, pretty-printed JSON, readable by any tool:</p>
+        <pre class="code">{
+  "format": "unlost-manifest",
+  "version": 1,
+  "toolVersion": "0.1.0",
+  "createdAt": "2026-12-09T08:30:00Z",
+  "root": "E:\\",
+  "algorithm": "blake3",
+  "fileCount": 412,
+  "totalBytes": 31567435776,
+  "files": [
+    {
+      "path": "DCIM/100EOSR5/IMG_0001.CR3",
+      "size": 48213504,
+      "modified": "2026-12-08T14:02:11Z",
+      "hash": "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"
+    }
+  ]
+}</pre>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><code>format</code>, <code>version</code></td><td>Always <code>unlost-manifest</code>, version <code>1</code></td></tr>
+              <tr><td><code>toolVersion</code></td><td>Version of Unlost that wrote it</td></tr>
+              <tr><td><code>createdAt</code></td><td>When it was made, in UTC</td></tr>
+              <tr><td><code>root</code></td><td>The folder that was fingerprinted</td></tr>
+              <tr><td><code>algorithm</code></td><td><code>blake3</code> or <code>sha256</code></td></tr>
+              <tr><td><code>fileCount</code>, <code>totalBytes</code></td><td>Totals, for a quick sanity check</td></tr>
+              <tr><td><code>files[].path</code></td><td>Path from the top folder, with <code>/</code> separators</td></tr>
+              <tr><td><code>files[].size</code></td><td>Size in bytes</td></tr>
+              <tr><td><code>files[].modified</code></td><td>Modification time, when the system provides one</td></tr>
+              <tr><td><code>files[].hash</code></td><td>Lowercase hex digest</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The command line can also write the hashes as a <code>b3sum</code> / <code>sha256sum</code> checksum list; see <a href="cli.html#manifest">unlost manifest</a>.</p>
+
+        <h2 id="reports">Reports</h2>
+        <p><strong>JSON</strong> reports contain everything the app shows: options, totals, every file and every problem. <strong>CSV</strong> reports have one row per file per backup, ready for a spreadsheet:</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Column</th><th>Contents</th></tr></thead>
+            <tbody>
+              <tr><td><code>backup</code></td><td>The backup folder</td></tr>
+              <tr><td><code>status</code></td><td><code>OK</code>, <code>Missing</code>, <code>Corrupted</code>, <code>Size differs</code>, <code>Unreadable</code>, <code>Only in backup</code>, or <code>Could not list</code> for a folder</td></tr>
+              <tr><td><code>path</code></td><td>Path from the top folder</td></tr>
+              <tr><td><code>backup_path</code></td><td>The name in the backup, when it differs (case or accents)</td></tr>
+              <tr><td><code>source_size</code>, <code>backup_size</code></td><td>Sizes in bytes</td></tr>
+              <tr><td><code>source_hash</code>, <code>backup_hash</code></td><td>Hashes, in a full check</td></tr>
+              <tr><td><code>note</code></td><td>The explanation shown in the app</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="limitations">Limitations</h2>
+        <ul>
+          <li>After copying, a copy is read back through the operating system. A file the system still has in its cache can read back correctly even if the drive wrote it badly. For the strongest guarantee, unplug and reconnect the drive, then run a full check again.</li>
+          <li>Symbolic links and junctions are skipped, not followed. Empty folders and timestamps are not compared.</li>
+          <li>Corrupted or wrong-size copies are reported but never replaced automatically. Delete them and copy missing files again.</li>
+        </ul>
+        <p>Want to look deeper? The engine is the <code>unlost-core</code> crate in the <a href="{{ site.github.repository_url }}">source code</a>, shared by the app and the command line.</p>
+      </article>
+    </div>
+  </main>
+
+{% include footer.html %}
+</body>
+</html>

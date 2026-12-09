@@ -1,0 +1,12 @@
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="assets/logo.svg" alt="">Unlost</a>
+      <nav class="site-nav" aria-label="Site">
+        <a href="guide.html"{% if include.current == "guide" %} aria-current="page"{% endif %}>Guide</a>
+        <a href="cli.html"{% if include.current == "cli" %} aria-current="page"{% endif %}>Command line</a>
+        <a href="how-it-works.html"{% if include.current == "how-it-works" %} aria-current="page"{% endif %}>How it works</a>
+        <a href="{{ site.github.repository_url }}">GitHub</a>
+      </nav>
+    </div>
+  </header>

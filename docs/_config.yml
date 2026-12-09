@@ -1,0 +1,8 @@
+# GitHub Pages builds this folder with Jekyll (Settings → Pages → main, /docs).
+#
+# No address is written down here or in the pages: links between pages are
+# relative, so the site works under any domain or path, and links to the
+# repository come from site.github (the repository's own metadata), so they
+# follow the repository if it is renamed or moved.
+title: Unlost
+description: Know your backup is complete and undamaged before you format the card.

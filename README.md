@@ -66,9 +66,19 @@ It ships as a 🖥️ desktop app (Tauri, Rust backend) and a ⌨️ command-lin
 crates/unlost-core   Verification engine (library): scan, compare, hash, fingerprints, copy, reports
 crates/unlost-cli    `unlost` command-line tool
 desktop/             Tauri 2 desktop app: Rust commands in src/main.rs, plain HTML/CSS/JS UI in ui/
+docs/                Website: landing page, user guide, command-line reference, how it works
 ```
 
 The UI has no Node.js build step. `desktop/ui` is embedded into the binary at compile time.
+
+## 🌐 Website
+
+The website in `docs/` is published by GitHub Pages (**Settings → Pages**: branch `main`, folder `/docs`). It is plain HTML and CSS with two Jekyll touches that GitHub Pages runs for you:
+
+- The header and footer are shared from `docs/_includes/`.
+- Links to this repository come from the repository's metadata (`site.github.repository_url`, `site.github.releases_url`). Links between pages are relative.
+
+As a result, no address is written into the site: it keeps working if it moves to another domain or the repository is renamed. The screenshots in `docs/assets/` are of the real desktop UI.
 
 ## 🔨 Building
 

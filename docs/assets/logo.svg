@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128" role="img" aria-labelledby="title">
+  <title id="title">Unlost</title>
+  <defs>
+    <linearGradient id="logo-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5c7cfa"/><stop offset="1" stop-color="#364fc7"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="30" height="30" rx="8" fill="url(#logo-bg)"/>
+  <rect x="6.5" y="5.5" width="13" height="16" rx="2.4" fill="#fff" opacity=".45"/>
+  <rect x="11" y="9" width="13" height="16" rx="2.4" fill="#fff"/>
+  <path d="M14 17.2l2.6 2.6 4.6-5.2" fill="none" stroke="#2f9e44" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

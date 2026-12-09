@@ -1,0 +1,162 @@
+---
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Command line · Unlost</title>
+  <meta name="description" content="Reference for the unlost command-line tool: verify backups, save fingerprints, exit codes and scheduled checks.">
+  <meta name="theme-color" content="#3b5bdb">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+{% include header.html current="cli" %}
+
+  <main id="main">
+    <div class="doc-hero">
+      <div class="wrap">
+        <span class="eyebrow">Command line</span>
+        <h1>The <code>unlost</code> command</h1>
+        <p>The same checks as the app, for scripts, servers and scheduled tasks. Two commands: <code>verify</code> and <code>manifest</code>.</p>
+      </div>
+    </div>
+
+    <div class="wrap doc">
+      <nav class="toc" aria-label="On this page">
+        <strong>On this page</strong>
+        <ol>
+          <li><a href="#install">Install</a></li>
+          <li><a href="#examples">Examples</a></li>
+          <li><a href="#verify">unlost verify</a></li>
+          <li><a href="#manifest">unlost manifest</a></li>
+          <li><a href="#filters">File filters</a></li>
+          <li><a href="#exit-codes">Exit codes</a></li>
+          <li><a href="#scheduled">Scheduled checks</a></li>
+        </ol>
+      </nav>
+
+      <article class="prose">
+        <h2 id="install">Install</h2>
+        <p>Each <a href="{{ site.github.releases_url }}/latest">release</a> has an archive with the command-line tool for each platform: <code>unlost-cli-…-windows-x64.zip</code>, <code>unlost-cli-…-macos-arm64.tar.gz</code> and <code>unlost-cli-…-linux-x64.tar.gz</code>. Each holds a single file, <code>unlost</code> (<code>unlost.exe</code> on Windows). Put it in a folder on your <code>PATH</code>.</p>
+        <pre class="code"><span class="c"># macOS and Linux</span>
+tar -xzf unlost-cli-*.tar.gz
+sudo mv unlost /usr/local/bin/
+<span class="c"># macOS only, if the downloaded file is blocked</span>
+xattr -d com.apple.quarantine /usr/local/bin/unlost</pre>
+        <p>Check that it works with <code>unlost --version</code>. To build it from source instead, run <code>cargo build --release -p unlost-cli</code> in the repository.</p>
+
+        <h2 id="examples">Examples</h2>
+        <pre class="code"><span class="c"># Full check of a card against two backup drives</span>
+unlost verify E:\ "D:\Photos\2026-12-09 Wedding" "F:\Offsite\Wedding 2026"
+
+<span class="c"># Quick check of RAW files only, saving a spreadsheet report</span>
+unlost verify E:\DCIM D:\Photos\Card --quick --only cr3,arw,nef --report check.csv
+
+<span class="c"># Check, then copy whatever is missing (every copy is checked by hash)</span>
+unlost verify E:\ "D:\Photos\2026-12-09 Wedding" --copy-missing
+
+<span class="c"># Fingerprint the card before formatting it, then check the backup against it later</span>
+unlost manifest E:\ -o "D:\Photos\2026-12-09 Wedding.unlost.json"
+unlost verify "D:\Photos\2026-12-09 Wedding.unlost.json" "D:\Photos\2026-12-09 Wedding"</pre>
+
+        <h2 id="verify">unlost verify</h2>
+        <p>Compares the originals, a folder or a fingerprint saved with <code>unlost manifest</code>, with one or more backup folders.</p>
+        <pre class="code">unlost verify [OPTIONS] &lt;SOURCE&gt; &lt;BACKUPS&gt;...</pre>
+        <dl class="options">
+          <div><dt><code>&lt;SOURCE&gt;</code></dt><dd>Folder with the originals, or a fingerprint (<code>.unlost.json</code>) file.</dd></div>
+          <div><dt><code>&lt;BACKUPS&gt;...</code></dt><dd>One or more backup folders to check.</dd></div>
+          <div><dt><code>--quick</code></dt><dd>Compare names and sizes only. Fast, but doesn't detect damaged files. Without it, every file is hashed on both sides.</dd></div>
+          <div><dt><code>--algorithm &lt;NAME&gt;</code></dt><dd>Hash for the full check: <code>blake3</code> (fastest, the default) or <code>sha256</code>. When the source is a fingerprint, its own hash is used.</dd></div>
+          <div><dt><code>--ignore-case</code></dt><dd>Match file names regardless of upper/lower case.</dd></div>
+          <div><dt><code>--exact-unicode</code></dt><dd>Treat composed and decomposed Unicode names (as written by macOS) as different. By default they match.</dd></div>
+          <div><dt><code>-j, --parallel &lt;N&gt;</code></dt><dd>Files read at the same time per drive. Keep 1 (the default) for hard drives and memory cards; SSDs can go faster with 4–8.</dd></div>
+          <div><dt><code>--report &lt;FILE&gt;</code></dt><dd>Save the full report. The extension picks the format: <code>.csv</code> for a spreadsheet, <code>.json</code> for everything. Must be outside the originals.</dd></div>
+          <div><dt><code>--all</code></dt><dd>List every file, not only the problems. Without it, at most 25 files per result are listed.</dd></div>
+          <div><dt><code>--copy-missing</code></dt><dd>After checking, copy files that are missing from the backups. Every copy is checked by hash, existing files are never overwritten and the originals are never changed. Needs a folder as the source.</dd></div>
+          <div><dt><code>-q, --quiet</code></dt><dd>Don't show the progress bar.</dd></div>
+          <div><dt><code>--ignore</code>, <code>--no-default-ignores</code>, <code>--only</code></dt><dd>See <a href="#filters">File filters</a>.</dd></div>
+        </dl>
+
+        <h3>Output</h3>
+        <p>A summary for each backup, then the problem files. The last line gives the verdict:</p>
+        <div class="terminal">
+          <div class="bar"><span></span><span></span><span></span></div>
+<pre><span class="prompt">&gt; </span><span class="cmd">unlost verify E:\ "D:\Photos\2026-12-09 Wedding" "F:\Offsite\Wedding 2026"</span>
+
+<span class="b">Originals:</span> E:\
+           412 files, 29.4 GB
+<span class="b">Method:</span>    full check (BLAKE3 hash of every file)
+
+<span class="b">Backup:</span> D:\Photos\2026-12-09 Wedding
+  <span class="g">408</span> verified · <span class="r">2</span> missing · <span class="r">1</span> corrupted · <span class="r">1</span> size differs
+  <span class="r">MISSING      </span> DCIM/100EOSR5/IMG_0388.CR3
+  <span class="r">MISSING      </span> DCIM/100EOSR5/IMG_0389.CR3
+  <span class="r">CORRUPTED    </span> DCIM/100EOSR5/IMG_0214.CR3
+  <span class="r">SIZE DIFFERS </span> DCIM/100EOSR5/MVI_0410.MP4  885.8 MB → 336.6 MB
+
+<span class="b">Backup:</span> F:\Offsite\Wedding 2026
+  <span class="g">412</span> verified
+
+<span class="r">✖ 4 problem(s) need attention.</span></pre>
+        </div>
+        <p style="margin-top:1.5em">When everything is fine, it ends with <code>✔ All 412 files are safely in all 2 backups.</code> and exits with <code>0</code>.</p>
+
+        <h2 id="manifest">unlost manifest</h2>
+        <p>Saves a fingerprint of a folder: the name, size, modification time and hash of every file. Verify against it later with <code>unlost verify FINGERPRINT BACKUP</code> or in the app.</p>
+        <pre class="code">unlost manifest [OPTIONS] &lt;FOLDER&gt;</pre>
+        <dl class="options">
+          <div><dt><code>&lt;FOLDER&gt;</code></dt><dd>The folder to fingerprint.</dd></div>
+          <div><dt><code>-o, --output &lt;FILE&gt;</code></dt><dd>Where to save the fingerprint. Must be outside the folder. Default: the folder's name and today's date, e.g. <code>Card-2026-12-09.unlost.json</code>, in the current directory.</dd></div>
+          <div><dt><code>--algorithm &lt;NAME&gt;</code></dt><dd><code>blake3</code> (fastest, the default) or <code>sha256</code>.</dd></div>
+          <div><dt><code>--checksums</code></dt><dd>Also write a checksum list next to the fingerprint (<code>.b3</code> or <code>.sha256</code>), usable with <code>b3sum --check</code> or <code>sha256sum --check</code>.</dd></div>
+          <div><dt><code>--force</code></dt><dd>Replace the output file if it already exists.</dd></div>
+          <div><dt><code>-j, --parallel &lt;N&gt;</code></dt><dd>Files read at the same time. Keep 1 for hard drives and memory cards.</dd></div>
+          <div><dt><code>-q, --quiet</code></dt><dd>Don't show the progress bar.</dd></div>
+          <div><dt><code>--ignore</code>, <code>--no-default-ignores</code>, <code>--only</code></dt><dd>See <a href="#filters">File filters</a>.</dd></div>
+        </dl>
+        <p>If some files or folders can't be read, they are listed, left out of the fingerprint, and the exit code is <code>1</code>.</p>
+        <p>Checksum lists use the standard <code>HASH␣␣path</code> format with paths relative to the folder, so run the check from inside it:</p>
+        <pre class="code">unlost manifest /media/card -o ~/card.unlost.json --algorithm sha256 --checksums
+cd /media/card &amp;&amp; sha256sum --check ~/card.unlost.sha256</pre>
+
+        <h2 id="filters">File filters</h2>
+        <p>Both commands take the same options to choose which files take part:</p>
+        <dl class="options">
+          <div><dt><code>--ignore &lt;PATTERN&gt;</code></dt><dd>Also skip files or folders matching this pattern. Repeat it for several patterns. Not case-sensitive. <code>*.tmp</code> matches names anywhere; a pattern with a slash, like <code>DCIM/MISC</code>, matches a path from the top folder.</dd></div>
+          <div><dt><code>--no-default-ignores</code></dt><dd>Don't skip the system files that Windows and macOS add to drives: <code>.DS_Store</code>, <code>._*</code>, <code>.Spotlight-V100</code>, <code>.Trashes</code>, <code>.fseventsd</code>, <code>.TemporaryItems</code>, <code>.DocumentRevisions-V100</code>, <code>Thumbs.db</code>, <code>ehthumbs.db</code>, <code>desktop.ini</code>, <code>$RECYCLE.BIN</code> and <code>System Volume Information</code>.</dd></div>
+          <div><dt><code>--only &lt;EXT&gt;</code></dt><dd>Only include these file types, separated by commas: <code>--only cr3,arw,jpg</code>.</dd></div>
+        </dl>
+
+        <h2 id="exit-codes">Exit codes</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Code</th><th><code>verify</code></th><th><code>manifest</code></th></tr></thead>
+            <tbody>
+              <tr><td><code>0</code></td><td>Every file is safely in every backup</td><td>Fingerprint saved with every file</td></tr>
+              <tr><td><code>1</code></td><td>Problems found (after <code>--copy-missing</code>: problems remain)</td><td>Saved, but some files couldn't be read</td></tr>
+              <tr><td><code>2</code></td><td colspan="2">The command couldn't run: a wrong argument, a folder that doesn't exist, a report or fingerprint inside the originals, or cancelled with <kbd>Ctrl</kbd>+<kbd>C</kbd></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><kbd>Ctrl</kbd>+<kbd>C</kbd> stops cleanly: a half-written copy is removed, never left behind with a real file name.</p>
+
+        <h2 id="scheduled">Scheduled checks</h2>
+        <p>A fingerprint plus a scheduled check is a simple way to catch bit rot on an archive drive. Save a fingerprint once, then verify the drive against it every week and keep the report.</p>
+        <h3>Windows (Task Scheduler)</h3>
+        <pre class="code">unlost manifest D:\Archive -o C:\Unlost\archive.unlost.json
+<span class="c"># Every Sunday at 03:00</span>
+schtasks /Create /TN "Unlost archive check" /SC WEEKLY /D SUN /ST 03:00 /TR "C:\Tools\unlost.exe verify C:\Unlost\archive.unlost.json D:\Archive -q --report C:\Unlost\archive-check.csv"</pre>
+        <h3>macOS and Linux (cron)</h3>
+        <pre class="code">unlost manifest /mnt/archive -o ~/archive.unlost.json
+<span class="c"># crontab -e: every Sunday at 03:00, and a message only if something is wrong</span>
+0 3 * * 0  /usr/local/bin/unlost verify ~/archive.unlost.json /mnt/archive -q --report ~/archive-check.csv || echo "Archive check failed" | mail -s Unlost you@example.com</pre>
+        <p>The report is replaced on each run. Look at it whenever the exit code isn't <code>0</code>.</p>
+      </article>
+    </div>
+  </main>
+
+{% include footer.html %}
+</body>
+</html>
