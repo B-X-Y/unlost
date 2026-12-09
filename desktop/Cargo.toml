@@ -1,0 +1,31 @@
+[package]
+name = "unlost-desktop"
+description = "Unlost desktop app: verify that backups are complete and undamaged"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "unlost-desktop"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+unlost-core.workspace = true
+
+[dev-dependencies]
+tauri = { version = "2", features = ["test"] }
+tempfile = "3"
+
+[features]
+# Enabled by `cargo tauri build`. The UI is plain static files, so a normal
+# `cargo build`/`cargo run` embeds and serves it as well.
+custom-protocol = ["tauri/custom-protocol"]

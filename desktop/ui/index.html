@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unlost</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <defs>
+          <linearGradient id="logo-bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#5c7cfa"/><stop offset="1" stop-color="#364fc7"/>
+          </linearGradient>
+        </defs>
+        <rect x="1" y="1" width="30" height="30" rx="8" fill="url(#logo-bg)"/>
+        <rect x="6.5" y="5.5" width="13" height="16" rx="2.4" fill="#fff" opacity=".45"/>
+        <rect x="11" y="9" width="13" height="16" rx="2.4" fill="#fff"/>
+        <path d="M14 17.2l2.6 2.6 4.6-5.2" fill="none" stroke="#2f9e44" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="brand-text"><strong>Unlost</strong><span>Backup verifier</span></div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" data-page="verify" aria-selected="true">Verify backup</button>
+      <button class="tab" role="tab" data-page="fingerprint" aria-selected="false">Fingerprint</button>
+      <button class="tab" role="tab" data-page="settings" aria-selected="false">Settings</button>
+    </nav>
+    <div class="safety-pill" title="Unlost only ever opens your original files for reading. It writes only when you ask it to copy missing files into a backup, or to save a report or fingerprint somewhere outside the originals.">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3"/><rect x="5" y="10" width="14" height="10" rx="2"/></svg>
+      Originals are read-only
+    </div>
+  </header>
+
+  <main>
+    <!-- Verify ---------------------------------------------------------- -->
+    <section class="page" id="page-verify">
+      <div class="setup-grid">
+        <section class="card drop-target" data-drop="source" id="source-card">
+          <div class="card-head">
+            <h2><span class="step">1</span>Originals</h2>
+            <div class="segmented" id="source-kind" role="radiogroup" aria-label="Kind of originals">
+              <button data-kind="folder" role="radio">Folder</button>
+              <button data-kind="manifest" role="radio">Fingerprint file</button>
+            </div>
+          </div>
+          <p class="hint" id="source-hint"></p>
+          <div id="source-slot"></div>
+        </section>
+
+        <section class="card drop-target" data-drop="backups" id="backups-card">
+          <div class="card-head">
+            <h2><span class="step">2</span>Backups</h2>
+            <span class="muted small" id="backups-count"></span>
+          </div>
+          <p class="hint">Folders that should hold a copy. Add several drives to check them all in one go; the originals are read only once.</p>
+          <ul class="path-list" id="backup-list"></ul>
+          <button class="btn ghost" id="add-backup" data-busy-disable>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Add backup folder
+          </button>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="card-head"><h2><span class="step">3</span>How thorough?</h2></div>
+        <div class="modes" role="radiogroup" aria-label="Verification mode">
+          <label class="mode">
+            <input type="radio" name="mode" value="quick">
+            <span class="mode-body">
+              <span class="mode-title">Quick check <em>names &amp; sizes</em></span>
+              <span class="mode-desc">Takes seconds. Finds missing and incomplete files, but not files that are damaged yet still the right size.</span>
+            </span>
+          </label>
+          <label class="mode">
+            <input type="radio" name="mode" value="hash">
+            <span class="mode-body">
+              <span class="mode-title">Full check <em>content hash</em></span>
+              <span class="mode-desc">Reads every file on both sides and compares their fingerprints. Also catches silent corruption. Takes as long as reading all the data.</span>
+              <span class="algo-row">
+                <span class="muted small">Hash</span>
+                <select id="algorithm" aria-label="Hash algorithm">
+                  <option value="blake3">BLAKE3 (fastest)</option>
+                  <option value="sha256">SHA-256 (most compatible)</option>
+                </select>
+              </span>
+            </span>
+          </label>
+        </div>
+        <div class="run-row">
+          <p class="muted small" id="filter-summary"></p>
+          <button class="btn primary big" id="verify-btn" data-busy-disable>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            Verify backup
+          </button>
+        </div>
+      </section>
+
+      <section id="results" aria-live="polite" hidden></section>
+    </section>
+
+    <!-- Fingerprint ----------------------------------------------------- -->
+    <section class="page" id="page-fingerprint" hidden>
+      <section class="card">
+        <div class="card-head"><h2>Fingerprint a folder</h2></div>
+        <p class="lead">
+          Saves the name, size and hash of every file into a small fingerprint file
+          (<code>.unlost.json</code>). Keep it next to your backup.
+        </p>
+        <ul class="benefits">
+          <li><strong>Format the card with confidence.</strong> Fingerprint the card before you copy, and you can still prove the backup is complete after the card is wiped.</li>
+          <li><strong>Catch bit rot.</strong> Months or years later, verify a backup drive against its fingerprint to find files that silently decayed.</li>
+          <li><strong>Check drives you can’t connect together.</strong> Verify a backup at a different place or time than the originals.</li>
+        </ul>
+        <p class="hint">To use a fingerprint, open <em>Verify backup</em> and choose <em>Originals → Fingerprint file</em>.</p>
+
+        <div class="field">
+          <span class="field-label">Folder to fingerprint</span>
+          <div id="fp-slot"></div>
+        </div>
+        <div class="field inline">
+          <label class="field-label" for="fp-algorithm">Hash</label>
+          <select id="fp-algorithm">
+            <option value="blake3">BLAKE3 (fastest)</option>
+            <option value="sha256">SHA-256 (works with sha256sum)</option>
+          </select>
+        </div>
+        <div class="run-row">
+          <p class="muted small">Uses the file filters from Settings. The fingerprint is never saved inside the folder itself.</p>
+          <button class="btn primary big" id="fp-btn" data-busy-disable>Create fingerprint…</button>
+        </div>
+      </section>
+      <div id="fp-result"></div>
+    </section>
+
+    <!-- Settings -------------------------------------------------------- -->
+    <section class="page" id="page-settings" hidden>
+      <section class="card">
+        <div class="card-head"><h2>Which files to compare</h2></div>
+        <div class="field">
+          <label class="field-label" for="ignore">Skip these files and folders</label>
+          <textarea id="ignore" rows="8" spellcheck="false"></textarea>
+          <p class="hint">One pattern per line, not case-sensitive. <code>*.tmp</code> matches names anywhere; a pattern with a slash, like <code>DCIM/MISC</code>, matches a path from the top folder. The defaults skip system files that Windows and macOS add to drives.
+            <button class="link" id="reset-ignore">Restore defaults</button></p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="only-ext">Only these file types</label>
+          <input id="only-ext" type="text" spellcheck="false" placeholder="All files (e.g. cr3, arw, nef, dng, jpg)">
+          <div class="chips">
+            <button class="chip" data-preset="raw">RAW photos</button>
+            <button class="chip" data-preset="rawjpeg">RAW + JPEG/HEIF</button>
+            <button class="chip" data-preset="video">Video</button>
+            <button class="chip" data-preset="">All files</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Matching names</h2></div>
+        <label class="check">
+          <input type="checkbox" id="ignore-case">
+          <span><strong>Ignore upper/lower case</strong><br><span class="muted small">Treat <code>IMG_0001.JPG</code> and <code>img_0001.jpg</code> as the same file. Useful when a backup went through a tool or drive that changed the case of names.</span></span>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="normalize-unicode">
+          <span><strong>Treat accented names from Mac and Windows as equal</strong><br><span class="muted small">macOS can store “é” as “e” plus an accent mark. The names look identical but are different bytes. Recommended.</span></span>
+        </label>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Speed</h2></div>
+        <div class="field inline">
+          <label class="field-label" for="parallel">Files read at the same time, per drive</label>
+          <input id="parallel" type="number" min="1" max="16" step="1">
+        </div>
+        <p class="hint">Keep 1 for hard drives and memory cards: they are fastest when read one file at a time. SSDs and NVMe drives can go faster with 4–8.</p>
+      </section>
+
+      <section class="card about">
+        <div class="card-head"><h2>About Unlost <span class="muted small" id="version"></span></h2></div>
+        <p>Unlost checks that a backup is a complete, undamaged copy of your originals.</p>
+        <ul class="benefits">
+          <li>Original files are only ever opened for reading. Unlost never renames, moves, changes or deletes them, and refuses to save anything inside them.</li>
+          <li>Copying missing files writes only into the backup, never overwrites an existing file, and checks every copy against the original by hash before keeping it.</li>
+          <li>Settings are remembered on this computer.</li>
+        </ul>
+      </section>
+    </section>
+  </main>
+
+  <footer class="jobbar" id="jobbar" hidden>
+    <div class="job-text">
+      <strong id="job-stage">Starting…</strong>
+      <span id="job-current"></span>
+    </div>
+    <div class="job-meter">
+      <div class="meter"><div class="meter-fill" id="job-fill"></div></div>
+      <span class="small muted" id="job-numbers"></span>
+    </div>
+    <button class="btn" id="job-cancel">Cancel</button>
+  </footer>
+
+  <div class="drop-hint" id="drop-hint" hidden>Drop on <strong>Originals</strong> or <strong>Backups</strong></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <dialog id="modal"></dialog>
+</body>
+</html>
