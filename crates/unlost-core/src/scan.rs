@@ -99,7 +99,7 @@ pub fn scan_folder(
                 let size = meta.len();
                 progress.add_files(1);
                 progress.add_bytes(size);
-                if scan.files.len() % 64 == 0 {
+                if scan.files.len().is_multiple_of(64) {
                     progress.set_current(&rel);
                 }
                 scan.files.push(FileEntry {

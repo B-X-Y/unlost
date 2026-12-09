@@ -82,7 +82,8 @@ struct VerifyArgs {
 struct ManifestArgs {
     /// Folder to fingerprint
     folder: PathBuf,
-    /// Where to save the manifest (outside the folder) [default: <folder>-<date>.unlost.json here]
+    /// Where to save the manifest, outside the folder [default: the folder's name and
+    /// today's date, e.g. Card-2026-12-09.unlost.json, in the current directory]
     #[arg(short, long, value_name = "FILE")]
     output: Option<PathBuf>,
     /// Hash to use: blake3 (fastest) or sha256
@@ -541,7 +542,7 @@ fn count(n: u64) -> String {
     let digits = n.to_string();
     let mut out = String::with_capacity(digits.len() + digits.len() / 3);
     for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i) % 3 == 0 {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
             out.push(',');
         }
         out.push(c);
