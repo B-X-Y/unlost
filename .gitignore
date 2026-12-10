@@ -1,3 +1,64 @@
+# --- Rust / Cargo ---
 /target/
+**/*.rs.bk
+*.pdb
+
+# Coverage, profiling and mutation-testing output
+*.profraw
+*.profdata
+lcov.info
+tarpaulin-report.html
+/mutants.out*/
+perf.data*
+flamegraph.svg
+
+# --- Tauri (desktop) ---
 /desktop/gen/
+
+# --- Release packaging (see .github/workflows/release.yml) ---
+/dist/
+
+# --- Unlost's own files, left behind by local test runs ---
 *.unlost-partial
+*.unlost.json
+
+# --- GitHub Pages site (Jekyll, built from docs/) ---
+/docs/_site/
+/docs/.jekyll-cache/
+/docs/.jekyll-metadata
+/docs/.sass-cache/
+/docs/.bundle/
+/docs/vendor/
+
+# --- Signing keys and secrets ---
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+
+# --- Editors and IDEs ---
+.idea/
+*.iml
+.vscode/
+.fleet/
+.zed/
+*.swp
+*.swo
+*~
+
+# --- Claude Code (personal, not shared) ---
+.claude/settings.local.json
+CLAUDE.local.md
+
+# --- OS clutter ---
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# --- Logs ---
+*.log
