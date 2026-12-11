@@ -198,3 +198,14 @@ A fingerprint is plain JSON:
 - After copying, a copy is read back through the operating system. A file the OS still has in its cache can read back correctly even if the drive wrote it badly. Run a full check again after unplugging and reconnecting the drive for the strongest guarantee.
 - Symbolic links and junctions are skipped, not followed. Empty folders and timestamps are not compared.
 - Corrupted or wrong-size copies are reported but never replaced automatically. Delete them and use *Copy missing files* if you want them recopied.
+
+## 📄 License
+
+Unlost is dual-licensed under either of
+
+- [MIT License](LICENSE-MIT)
+- [Apache License, Version 2.0](LICENSE-APACHE)
+
+at your option.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in Unlost by you, as defined in the Apache-2.0 license, shall be dual-licensed as above, without any additional terms or conditions.
