@@ -1,7 +1,8 @@
 name: CI
 
 # Every push to main and every pull request: formatting, UI checks, Clippy and tests
-# on Linux, Windows and macOS, and a build with the minimum supported Rust version.
+# on Linux, Windows and macOS, rustdoc, and a check with the minimum supported
+# Rust version.
 #
 # "Run workflow" (manual): all of the above, plus optimized release builds for
 # Linux, Windows and macOS that you can download from the run page.

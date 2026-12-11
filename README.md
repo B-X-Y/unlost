@@ -104,7 +104,7 @@ GitHub Actions workflows live in `.github/workflows/`:
 
 | Workflow | When | What |
 |---|---|---|
-| `ci.yml` | Every push to `main` and every pull request | `cargo fmt --check`; a syntax check of the UI scripts and Tauri config; Clippy with warnings as errors and all tests on Linux, Windows and macOS; rustdoc with warnings as errors; a build with the minimum Rust version from `Cargo.toml` (`rust-version`) |
+| `ci.yml` | Every push to `main` and every pull request | `cargo fmt --check`; a syntax check of the UI scripts and Tauri config; Clippy with warnings as errors and all tests on Linux, Windows and macOS; rustdoc with warnings as errors; `cargo check` with the minimum Rust version from `Cargo.toml` (`rust-version`) |
 | `ci.yml` (manual) | **Actions → CI → Run workflow** | All of the above, plus optimized release builds for Linux, Windows and macOS, downloadable from the run page |
 | `audit.yml` | Dependency changes, every Monday, or manually | `cargo audit` against the RustSec advisory database |
 | `release.yml` | A pushed `v*` tag, or manually as a dry run | Installers for Windows, macOS and Linux plus the command-line tool, attached to a draft release (see [Releasing](#-releasing)) |
