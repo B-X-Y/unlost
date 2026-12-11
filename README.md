@@ -91,7 +91,7 @@ cargo build --release -p unlost-desktop     # target/release/unlost-desktop.exe
 cargo build --release -p unlost-cli         # target/release/unlost.exe
 ```
 
-To build installers (MSI/NSIS on Windows, DMG on macOS, AppImage/deb on Linux), install the Tauri CLI and run it from `desktop/`:
+To build installers (MSI/NSIS on Windows, DMG on macOS, AppImage/deb/rpm on Linux), install the Tauri CLI and run it from `desktop/`:
 
 ```powershell
 cargo install tauri-cli --version "^2"
@@ -180,9 +180,10 @@ A fingerprint is plain JSON:
 {
   "format": "unlost-manifest",
   "version": 1,
-  "algorithm": "blake3",
+  "toolVersion": "0.1.0",
   "createdAt": "2026-12-09T08:30:00Z",
   "root": "E:\\",
+  "algorithm": "blake3",
   "fileCount": 412,
   "totalBytes": 25312051200,
   "files": [
