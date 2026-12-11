@@ -1,12 +1,10 @@
 name: CI
 
 # Every push to main and every pull request: formatting, UI checks, Clippy and tests
-# on Linux and Windows, and a build with the minimum supported Rust version.
+# on Linux, Windows and macOS, and a build with the minimum supported Rust version.
 #
-# "Run workflow" (manual): all of the above plus macOS, and optimized release
-# builds for Linux, Windows and macOS that you can download from the run page.
-# macOS is kept out of automatic runs because GitHub bills macOS minutes at 10x
-# (and Windows at 2x) for private repositories.
+# "Run workflow" (manual): all of the above, plus optimized release builds for
+# Linux, Windows and macOS that you can download from the run page.
 
 on:
   push:
@@ -54,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "windows-latest", "macos-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
+        os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7

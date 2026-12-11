@@ -104,13 +104,11 @@ GitHub Actions workflows live in `.github/workflows/`:
 
 | Workflow | When | What |
 |---|---|---|
-| `ci.yml` | Every push to `main` and every pull request | `cargo fmt --check`; a syntax check of the UI scripts and Tauri config; Clippy with warnings as errors and all tests on Linux and Windows; rustdoc with warnings as errors; a build with the minimum Rust version from `Cargo.toml` (`rust-version`) |
-| `ci.yml` (manual) | **Actions → CI → Run workflow** | All of the above plus macOS, and optimized release builds for Linux, Windows and macOS, downloadable from the run page |
+| `ci.yml` | Every push to `main` and every pull request | `cargo fmt --check`; a syntax check of the UI scripts and Tauri config; Clippy with warnings as errors and all tests on Linux, Windows and macOS; rustdoc with warnings as errors; a build with the minimum Rust version from `Cargo.toml` (`rust-version`) |
+| `ci.yml` (manual) | **Actions → CI → Run workflow** | All of the above, plus optimized release builds for Linux, Windows and macOS, downloadable from the run page |
 | `audit.yml` | Dependency changes, every Monday, or manually | `cargo audit` against the RustSec advisory database |
 | `release.yml` | A pushed `v*` tag, or manually as a dry run | Installers for Windows, macOS and Linux plus the command-line tool, attached to a draft release (see [Releasing](#-releasing)) |
 | `dependabot.yml` | Every Monday | Pull requests updating Cargo dependencies and GitHub Actions: Tauri crates together, other compatible updates together, breaking updates one by one |
-
-macOS only runs manually because GitHub bills macOS minutes at 10× (and Windows at 2×) for private repositories.
 
 To run the same checks locally:
 
@@ -143,7 +141,7 @@ The version lives in one place: `version` under `[workspace.package]` in the roo
 
 4. Review the draft on GitHub's Releases page and publish it.
 
-To try the builds without releasing anything, open **Actions → Release → Run workflow**. The installers then appear as downloadable artifacts on the run page for 7 days. A full run uses roughly 100–150 billed minutes on a private repository, mostly for macOS.
+To try the builds without releasing anything, open **Actions → Release → Run workflow**. The installers then appear as downloadable artifacts on the run page for 7 days.
 
 The installers are not code-signed, since that needs paid certificates:
 
