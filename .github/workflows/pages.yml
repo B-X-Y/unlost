@@ -30,13 +30,28 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/configure-pages@v6
+      - id: pages
+        uses: actions/configure-pages@v6
 
       # The same Jekyll setup as branch-based Pages, including site.github.
       - uses: actions/jekyll-build-pages@v1
         with:
           source: ./docs
           destination: ./_site
+
+      # Canonical links, link previews and the sitemap use full addresses
+      # built from site.url. Stop before deploying if it isn't this site's
+      # Pages address, so search engines are never pointed elsewhere.
+      - name: Check full addresses
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          expected="<link rel=\"canonical\" href=\"${BASE_URL%/}/\">"
+          if ! grep -qF "$expected" _site/index.html; then
+            echo "::error::Expected $expected in index.html, found:"
+            grep -F 'rel="canonical"' _site/index.html || echo "(no canonical link)"
+            exit 1
+          fi
 
       - uses: actions/upload-pages-artifact@v5
 
