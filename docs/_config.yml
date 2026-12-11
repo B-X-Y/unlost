@@ -5,5 +5,13 @@
 # relative, so the site works under any domain or path, and links to the
 # repository come from site.github (the repository's own metadata), so they
 # follow the repository if it is renamed or moved.
+#
+# Search engines and link previews need full addresses (canonical links,
+# og:image, the sitemap). Those are built with absolute_url from site.url,
+# which also comes from the repository's metadata: the Pages address set in
+# the repository settings. The Website workflow checks that it names the site.
+#
+# Each page sets its title and description in its front matter, and
+# _includes/head.html turns them into the search and link-preview tags.
 title: Unlost
 description: Know your backup is complete and undamaged before you format the card.

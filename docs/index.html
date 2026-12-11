@@ -1,17 +1,40 @@
 ---
+title: "Unlost: verify your backup before you format the card"
+description: "Unlost is a free backup verifier for Windows, macOS and Linux. It compares your originals with your backups and finds missing, truncated or corrupted files."
+social_title: "Unlost: backup verifier"
+social_description: "Know your backup is complete and undamaged before you format the card."
 ---
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Unlost: know your backup is complete before you format the card</title>
-  <meta name="description" content="Unlost compares your originals with your backups and finds files that are missing, truncated or silently corrupted. It only ever reads your originals. Desktop app and command line for Windows, macOS and Linux.">
-  <meta property="og:title" content="Unlost: backup verifier">
-  <meta property="og:description" content="Know your backup is complete and undamaged before you format the card.">
-  <meta name="theme-color" content="#3b5bdb">
-  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/site.css">
+{% include head.html %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": {{ site.title | jsonify }},
+        "url": {{ "/" | absolute_url | jsonify }}
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": {{ site.title | jsonify }},
+        "description": {{ page.description | jsonify }},
+        "url": {{ "/" | absolute_url | jsonify }},
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Windows, macOS, Linux",
+        "screenshot": {{ "assets/results-light.png" | absolute_url | jsonify }},
+        "downloadUrl": {{ site.github.releases_url | append: "/latest" | jsonify }},
+        "softwareHelp": { "@type": "CreativeWork", "url": {{ "guide.html" | absolute_url | jsonify }} },
+        "sameAs": {{ site.github.repository_url | jsonify }},
+        "license": ["https://opensource.org/license/mit", "https://www.apache.org/licenses/LICENSE-2.0"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
 {% include header.html current="home" %}
@@ -33,7 +56,7 @@
         <div class="shot">
           <picture>
             <source srcset="assets/results-dark.png" media="(prefers-color-scheme: dark)">
-            <img src="assets/results-light.png" width="2360" height="1400" alt="Unlost after a full check of a memory card against two backups: one backup is fine, the other is missing 2 photos, has 1 corrupted photo and 1 video that was cut short.">
+            <img src="assets/results-light.png" width="2360" height="1400" fetchpriority="high" alt="Unlost after a full check of a memory card against two backups: one backup is fine, the other is missing 2 photos, has 1 corrupted photo and 1 video that was cut short.">
           </picture>
         </div>
       </div>
