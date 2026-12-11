@@ -1,0 +1,55 @@
+name: Website
+
+# Builds docs/ with Jekyll and deploys it to GitHub Pages, only when the site
+# itself changes. Pages must be set to deploy from GitHub Actions
+# (Settings → Pages → Source); the custom domain is set there too.
+#
+# "Run workflow" (manual): rebuild and redeploy the site as it is on main.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time. A deployment that has started is never cancelled,
+# so the live site is never left half updated.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/configure-pages@v6
+
+      # The same Jekyll setup as branch-based Pages, including site.github.
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./docs
+          destination: ./_site
+
+      - uses: actions/upload-pages-artifact@v5
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

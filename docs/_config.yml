@@ -1,4 +1,5 @@
-# GitHub Pages builds this folder with Jekyll (Settings → Pages → main, /docs).
+# The Website workflow (.github/workflows/pages.yml) builds this folder with
+# Jekyll and deploys it to GitHub Pages whenever something in docs/ changes.
 #
 # No address is written down here or in the pages: links between pages are
 # relative, so the site works under any domain or path, and links to the
