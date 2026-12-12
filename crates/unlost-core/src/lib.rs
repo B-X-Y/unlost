@@ -18,6 +18,7 @@ mod error;
 mod filter;
 mod hash;
 mod manifest;
+mod output;
 mod parallel;
 mod paths;
 mod progress;

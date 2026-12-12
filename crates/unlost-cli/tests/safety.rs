@@ -67,3 +67,32 @@ fn quick_success_does_not_claim_a_content_match() {
     assert!(!msg.contains("safely"));
     check(dir, &["verify", "src", "dst"], 1);
 }
+
+#[test]
+fn report_cannot_replace_a_backup_or_the_input_fingerprint() {
+    let temp = folders();
+    let dir = temp.path();
+    fs::create_dir(dir.join("other")).unwrap();
+    for path in ["src/a.json", "dst/a.json", "other/a.json"] {
+        fs::write(dir.join(path), b"photo metadata").unwrap();
+    }
+    check(dir, &["manifest", "src", "-o", "ref.json"], 0);
+    for file in ["./ref.json", "dst/a.json", "other/../other/a.json"] {
+        let before = fs::read(dir.join(file)).unwrap();
+        check(
+            dir,
+            &["verify", "ref.json", "dst", "other", "--report", file],
+            2,
+        );
+        assert_eq!(fs::read(dir.join(file)).unwrap(), before);
+    }
+    fs::write(dir.join("check.csv"), b"older report").unwrap();
+    check(
+        dir,
+        &["verify", "ref.json", "dst", "--report", "check.csv"],
+        0,
+    );
+    assert!(fs::read_to_string(dir.join("check.csv"))
+        .unwrap()
+        .contains("a.json"));
+}

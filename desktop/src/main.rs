@@ -127,9 +127,6 @@ async fn export_report<R: Runtime>(app: AppHandle<R>, path: PathBuf) -> CmdResul
     let report = lock(&app.state::<AppState>().last_report)
         .clone()
         .ok_or("Run a verification first.")?;
-    if let Source::Folder(root) = &report.source {
-        ensure_outside(&path, root).map_err(message)?;
-    }
     tauri::async_runtime::spawn_blocking(move || {
         write_report(&report, &path, ReportFormat::from_path(&path)).map_err(message)
     })
@@ -434,6 +431,9 @@ mod tests {
             .as_str()
             .unwrap()
             .contains("never writes"));
+        let backup_file = backup.path().join("DCIM/IMG_1.CR3");
+        assert!(invoke(&webview, "export_report", json!({ "path": backup_file })).is_err());
+        assert_eq!(fs::read(backup_file).unwrap(), b"raw 1");
 
         let copied = invoke(
             &webview,
@@ -498,6 +498,9 @@ mod tests {
             (json!(2), json!(1))
         );
         assert_eq!(against_manifest["options"]["algorithm"], "sha256");
+        let original_fingerprint = fs::read(&manifest).unwrap();
+        assert!(invoke(&webview, "export_report", json!({ "path": manifest })).is_err());
+        assert_eq!(fs::read(&manifest).unwrap(), original_fingerprint);
 
         let missing = invoke(
             &webview,

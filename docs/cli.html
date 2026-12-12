@@ -68,7 +68,7 @@ unlost verify "D:\Photos\2026-12-09 Wedding.unlost.json" "D:\Photos\2026-12-09 W
           <div><dt><code>--ignore-case</code></dt><dd>Match file names regardless of upper/lower case.</dd></div>
           <div><dt><code>--exact-unicode</code></dt><dd>Treat composed and decomposed Unicode names (as written by macOS) as different. By default they match.</dd></div>
           <div><dt><code>-j, --parallel &lt;N&gt;</code></dt><dd>Files read at the same time per drive. Keep 1 (the default) for hard drives and memory cards; SSDs can go faster with 4–8.</dd></div>
-          <div><dt><code>--report &lt;FILE&gt;</code></dt><dd>Save the full report. The extension picks the format: <code>.csv</code> for a spreadsheet, <code>.json</code> for everything. Must be outside the originals.</dd></div>
+          <div><dt><code>--report &lt;FILE&gt;</code></dt><dd>Save a spreadsheet (<code>.csv</code>) or a complete report (<code>.json</code>) outside the folders being checked. The report cannot replace the input fingerprint.</dd></div>
           <div><dt><code>--all</code></dt><dd>List every file, not only the problems. Without it, at most 25 files per result are listed.</dd></div>
           <div><dt><code>--copy-missing</code></dt><dd>After checking, copy files that are missing from the backups. Every copy is checked by hash, existing files are never overwritten and the originals are never changed. Needs a folder as the source.</dd></div>
           <div><dt><code>-q, --quiet</code></dt><dd>Don't show the progress bar.</dd></div>

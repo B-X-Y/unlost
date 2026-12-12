@@ -77,14 +77,17 @@ fn canonical_lenient(path: &Path) -> Option<PathBuf> {
     let mut existing = absolute.as_path();
     let mut missing = Vec::new();
     loop {
-        if let Ok(mut canonical) = fs::canonicalize(existing) {
-            for part in missing.iter().rev() {
-                canonical.push(part);
+        let mut canonical = match fs::canonicalize(existing) {
+            Ok(path) => path,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                missing.push(existing.file_name()?.to_owned());
+                existing = existing.parent()?;
+                continue;
             }
-            return Some(canonical);
-        }
-        missing.push(existing.file_name()?.to_owned());
-        existing = existing.parent()?;
+            Err(_) => return None,
+        };
+        canonical.extend(missing.into_iter().rev());
+        return Some(canonical);
     }
 }
 
@@ -97,12 +100,18 @@ pub fn is_within(path: &Path, folder: &Path) -> bool {
     }
 }
 
-/// Fails if `path` is inside `protected`. Used to keep every write out of the
-/// source folder.
+/// A write needs proof that its target is outside the protected file or tree.
 pub fn ensure_outside(path: &Path, protected: &Path) -> Result<()> {
-    if is_within(path, protected) {
+    let Some(target) = canonical_lenient(path) else {
+        return Err(Error::Invalid(format!(
+            "Cannot resolve the output path {}",
+            path.display()
+        )));
+    };
+    let boundary = fs::canonicalize(protected).map_err(|e| Error::io(protected, e))?;
+    if target.starts_with(boundary) {
         Err(Error::Invalid(format!(
-            "{} is inside {}. Unlost never writes into the folder it is protecting; choose a location outside it.",
+            "Cannot save {}. Unlost never writes to {} during this operation. Choose a different location.",
             path.display(),
             protected.display()
         )))

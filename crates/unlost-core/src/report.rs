@@ -2,8 +2,8 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::manifest::write_atomically;
-use crate::{Result, VerifyReport};
+use crate::output::PendingFile;
+use crate::{ensure_outside, Result, VerifyReport};
 
 /// File format for an exported verification report.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -25,14 +25,20 @@ impl ReportFormat {
     }
 }
 
-/// Saves a report to `path`.
+/// Reports can replace previous reports, but must stay clear of both sides of the check.
 pub fn write_report(report: &VerifyReport, path: &Path, format: ReportFormat) -> Result<()> {
-    write_atomically(path, |out| match format {
+    ensure_outside(path, report.source.path())?;
+    for dest in &report.destinations {
+        ensure_outside(path, &dest.path)?;
+    }
+    let mut output = PendingFile::new(path, true)?;
+    output.write(|out| match format {
         ReportFormat::Json => {
             serde_json::to_writer_pretty(&mut *out, report).map_err(std::io::Error::other)
         }
         ReportFormat::Csv => write_csv(report, out).map_err(std::io::Error::other),
-    })
+    })?;
+    output.publish()
 }
 
 fn write_csv(report: &VerifyReport, out: impl std::io::Write) -> csv::Result<()> {

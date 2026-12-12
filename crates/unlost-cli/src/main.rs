@@ -63,7 +63,7 @@ struct VerifyArgs {
     /// Files read at the same time per drive: 1 for hard drives and memory cards, more for SSDs
     #[arg(short = 'j', long, default_value_t = 1, value_name = "N")]
     parallel: usize,
-    /// Save the full report to a .json or .csv file
+    /// Save a .json or .csv report outside the checked folders, separate from any input fingerprint
     #[arg(long, value_name = "FILE")]
     report: Option<PathBuf>,
     /// List every file, not only the problems
@@ -182,8 +182,11 @@ fn run_verify(args: VerifyArgs, progress: &Progress) -> Result<ExitCode> {
     options.matching.ignore_case = args.ignore_case;
     options.matching.normalize_unicode = !args.exact_unicode;
 
-    if let (Some(report_path), Source::Folder(root)) = (&args.report, &source) {
-        ensure_outside(report_path, root)?;
+    if let Some(path) = &args.report {
+        ensure_outside(path, source.path())?;
+        for backup in &args.backups {
+            ensure_outside(path, backup)?;
+        }
     }
 
     let report = with_progress(progress, args.quiet, || {

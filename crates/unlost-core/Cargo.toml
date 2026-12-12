@@ -16,9 +16,7 @@ globset = "0.4"
 serde.workspace = true
 serde_json.workspace = true
 sha2 = "0.11"
+tempfile = "3"
 thiserror = "2"
 unicode-normalization = "0.1"
 walkdir = "2"
-
-[dev-dependencies]
-tempfile = "3"
