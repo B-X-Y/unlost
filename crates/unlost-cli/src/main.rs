@@ -16,8 +16,8 @@ use console::style;
 use indicatif::{ProgressBar, ProgressStyle};
 use unlost_core::{
     copy_missing, create_manifest, ensure_outside, verify, write_report, FileStatus, FilterOptions,
-    HashAlgorithm, ManifestOutcome, Progress, ReportFormat, Source, VerifyMode, VerifyOptions,
-    VerifyReport, DEFAULT_IGNORE,
+    HashAlgorithm, ManifestOutcome, ManifestOutput, Progress, ReportFormat, Source, VerifyMode,
+    VerifyOptions, VerifyReport, DEFAULT_IGNORE,
 };
 
 #[derive(Parser)]
@@ -97,7 +97,7 @@ struct ManifestArgs {
     /// Also write a checksum list usable with `b3sum --check` / `sha256sum --check`
     #[arg(long)]
     checksums: bool,
-    /// Replace the output file if it already exists
+    /// Allow replacing an existing fingerprint and, with --checksums, its checksum list
     #[arg(long)]
     force: bool,
     /// Do not show a progress bar
@@ -310,13 +310,13 @@ fn run_manifest(args: ManifestArgs, progress: &Progress) -> Result<ExitCode> {
             ))
         }
     };
-    ensure_outside(&output, &args.folder)?;
-    if output.exists() && !args.force {
-        bail!(
-            "{} already exists (choose another name with --output, or pass --force)",
-            output.display()
-        );
-    }
+    let files = ManifestOutput {
+        folder: &args.folder,
+        path: &output,
+        checksums: args.checksums,
+        overwrite: args.force,
+    };
+    files.validate(args.algorithm)?;
 
     let outcome = with_progress(progress, args.quiet, || {
         create_manifest(
@@ -343,7 +343,7 @@ fn run_manifest(args: ManifestArgs, progress: &Progress) -> Result<ExitCode> {
         }
     };
     progress.check()?;
-    manifest.save(&output)?;
+    let list = files.save(&manifest)?;
     println!(
         "Saved a {} fingerprint of {} ({}) to {}",
         manifest.algorithm.label(),
@@ -351,11 +351,7 @@ fn run_manifest(args: ManifestArgs, progress: &Progress) -> Result<ExitCode> {
         bytes(manifest.total_bytes),
         output.display()
     );
-    if args.checksums {
-        let list = output.with_extension(manifest.algorithm.checksum_extension());
-        ensure_outside(&list, &args.folder)?;
-        std::fs::write(&list, manifest.checksum_list())
-            .with_context(|| format!("could not write {}", list.display()))?;
+    if let Some(list) = list {
         println!("Checksum list saved to {}", list.display());
     }
     Ok(ExitCode::SUCCESS)

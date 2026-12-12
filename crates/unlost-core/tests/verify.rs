@@ -233,7 +233,14 @@ fn manifest_round_trip_and_bit_rot_detection() {
         panic!("all the originals should be readable");
     };
     assert_eq!(manifest.file_count, 4);
-    manifest.save(&manifest_path).unwrap();
+    ManifestOutput {
+        folder: src.path(),
+        path: &manifest_path,
+        checksums: false,
+        overwrite: false,
+    }
+    .save(&manifest)
+    .unwrap();
     let loaded = Manifest::load(&manifest_path).unwrap();
     assert_eq!(loaded, manifest);
     assert!(loaded

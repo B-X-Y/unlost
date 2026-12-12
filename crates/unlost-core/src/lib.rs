@@ -30,7 +30,9 @@ pub use copy::{copy_missing, CopyOutcome};
 pub use error::{Error, Result};
 pub use filter::{Filter, FilterOptions, DEFAULT_IGNORE, PARTIAL_SUFFIX};
 pub use hash::{hash_file, HashAlgorithm, Hasher};
-pub use manifest::{create_manifest, Manifest, ManifestEntry, ManifestOutcome, MANIFEST_FORMAT};
+pub use manifest::{
+    create_manifest, Manifest, ManifestEntry, ManifestOutcome, ManifestOutput, MANIFEST_FORMAT,
+};
 pub use paths::{ensure_outside, is_within, join_relative, MatchOptions};
 pub use progress::{Progress, ProgressSnapshot};
 pub use report::{write_report, ReportFormat};

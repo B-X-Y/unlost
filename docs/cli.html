@@ -107,12 +107,12 @@ unlost verify "D:\Photos\2026-12-09 Wedding.unlost.json" "D:\Photos\2026-12-09 W
           <div><dt><code>-o, --output &lt;FILE&gt;</code></dt><dd>Where to save the fingerprint. Must be outside the folder. Default: the folder's name and today's date, e.g. <code>Card-2026-12-09.unlost.json</code>, in the current directory.</dd></div>
           <div><dt><code>--algorithm &lt;NAME&gt;</code></dt><dd><code>blake3</code> (fastest, the default) or <code>sha256</code>.</dd></div>
           <div><dt><code>--checksums</code></dt><dd>Also write a checksum list next to the fingerprint (<code>.b3</code> or <code>.sha256</code>), usable with <code>b3sum --check</code> or <code>sha256sum --check</code>.</dd></div>
-          <div><dt><code>--force</code></dt><dd>Replace the output file if it already exists.</dd></div>
+          <div><dt><code>--force</code></dt><dd>Allow replacement of the fingerprint and, if requested, the checksum list. Use a different name for each.</dd></div>
           <div><dt><code>-j, --parallel &lt;N&gt;</code></dt><dd>Files read at the same time. Keep 1 for hard drives and memory cards.</dd></div>
           <div><dt><code>-q, --quiet</code></dt><dd>Don't show the progress bar.</dd></div>
           <div><dt><code>--ignore</code>, <code>--no-default-ignores</code>, <code>--only</code></dt><dd>See <a href="#filters">File filters</a>.</dd></div>
         </dl>
-        <p>If any selected item is unreadable, Unlost lists the errors, leaves both outputs untouched and exits with <code>1</code>.</p>
+        <p>Unlost checks both output paths before reading the files. Without <code>--force</code>, an existing output stops the command. If any selected item is unreadable, Unlost lists the errors, leaves both outputs untouched and exits with <code>1</code>.</p>
         <p>Checksum lists use the standard <code>HASH␣␣path</code> format with paths relative to the folder, so run the check from inside it:</p>
         <pre class="code">unlost manifest /media/card -o ~/card.unlost.json --algorithm sha256 --checksums
 cd /media/card &amp;&amp; sha256sum --check ~/card.unlost.sha256</pre>

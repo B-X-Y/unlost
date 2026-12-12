@@ -107,6 +107,64 @@ fn report_cannot_replace_a_backup_or_the_input_fingerprint() {
         .contains("a.json"));
 }
 
+#[test]
+fn checksum_conflicts_are_checked_before_either_output_is_written() {
+    let temp = folders();
+    let dir = temp.path();
+    fs::write(dir.join("src/a"), b"data").unwrap();
+    fs::write(dir.join("ref.b3"), b"old list").unwrap();
+    check(
+        dir,
+        &["manifest", "src", "-o", "ref.json", "--checksums"],
+        2,
+    );
+    assert!(!dir.join("ref.json").exists());
+    assert_eq!(fs::read(dir.join("ref.b3")).unwrap(), b"old list");
+    for (hash, name) in [("blake3", "ref.b3"), ("sha256", "ref.SHA256")] {
+        check(
+            dir,
+            &[
+                "manifest",
+                "src",
+                "-o",
+                name,
+                "--algorithm",
+                hash,
+                "--checksums",
+                "--force",
+            ],
+            2,
+        );
+    }
+    assert_eq!(fs::read(dir.join("ref.b3")).unwrap(), b"old list");
+    assert!(!dir.join("ref.SHA256").exists());
+}
+
+#[test]
+fn force_replaces_a_checksum_link_without_modifying_the_original() {
+    let temp = folders();
+    let dir = temp.path();
+    let source = dir.join("src/movie");
+    fs::write(&source, b"data").unwrap();
+    let list = dir.join("ref.sha256");
+    fs::hard_link(&source, &list).unwrap();
+    let mut args = vec![
+        "manifest",
+        "src",
+        "-o",
+        "ref.json",
+        "--algorithm",
+        "sha256",
+        "--checksums",
+    ];
+    check(dir, &args, 2);
+    assert!(!dir.join("ref.json").exists());
+    args.push("--force");
+    check(dir, &args, 0);
+    assert!(fs::read_to_string(&list).unwrap().ends_with("  movie\n"));
+    assert_eq!(fs::read(&source).unwrap(), b"data");
+}
+
 #[cfg(any(windows, unix))]
 #[test]
 fn one_unreadable_item_preserves_both_previous_outputs() {
@@ -146,4 +204,48 @@ fn one_unreadable_item_preserves_both_previous_outputs() {
         b"earlier fingerprint"
     );
     assert_eq!(fs::read(dir.join("ref.b3")).unwrap(), b"earlier list");
+}
+
+#[cfg(unix)]
+#[test]
+fn generated_files_respect_the_same_umask_as_normal_files() {
+    use std::os::unix::fs::PermissionsExt;
+    let temp = folders();
+    let dir = temp.path();
+    fs::write(dir.join("src/a"), b"original").unwrap();
+    let mode = |name: &str| fs::metadata(dir.join(name)).unwrap().permissions().mode() & 0o777;
+    check(
+        dir,
+        &[
+            "verify",
+            "src",
+            "dst",
+            "--copy-missing",
+            "--report",
+            "check.csv",
+        ],
+        0,
+    );
+    check(
+        dir,
+        &["manifest", "src", "-o", "ref.json", "--checksums"],
+        0,
+    );
+    for file in ["dst/a", "ref.json", "ref.b3", "check.csv"] {
+        assert_eq!(mode(file), mode("src/a"), "{file}");
+    }
+    fs::set_permissions(dir.join("ref.b3"), fs::Permissions::from_mode(0o600)).unwrap();
+    check(
+        dir,
+        &[
+            "manifest",
+            "src",
+            "-o",
+            "ref.json",
+            "--checksums",
+            "--force",
+        ],
+        0,
+    );
+    assert_eq!(mode("ref.b3"), 0o600);
 }

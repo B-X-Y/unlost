@@ -120,7 +120,7 @@ The results show one tab per backup with a count for each kind of problem. From 
 ```text
 unlost verify <SOURCE> <BACKUP>... [--quick] [--algorithm blake3|sha256] [--report FILE.csv|.json]
                                    [--copy-missing] [--only cr3,jpg] [--ignore PATTERN] [--ignore-case] [-j N]
-unlost manifest <FOLDER> [-o FILE.unlost.json] [--algorithm …] [--checksums]
+unlost manifest <FOLDER> [-o FILE.unlost.json] [--algorithm …] [--checksums] [--force]
 ```
 
 ```powershell
@@ -138,7 +138,7 @@ unlost manifest E:\ -o D:\Photos\card-2026-12-09.unlost.json
 unlost verify D:\Photos\card-2026-12-09.unlost.json D:\Photos\Card
 ```
 
-`SOURCE` can be a folder or a fingerprint file. `--checksums` also writes a `b3sum`/`sha256sum`-compatible list next to the fingerprint.
+`SOURCE` can be a folder or a fingerprint file. Use `--checksums` for a separate `b3sum` or `sha256sum` list. Unlost checks both output names before it starts. To replace existing outputs, pass `--force`.
 
 Exit code `0` means the selected check passed or the fingerprint was saved. A quick check compares names and sizes only. Exit code `1` means problems were found. Exit code `2` means the operation could not run, selected no originals, or was cancelled. The [command-line reference](https://unlost.dev/cli.html) covers every option.
 

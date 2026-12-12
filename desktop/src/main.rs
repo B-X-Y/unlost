@@ -16,8 +16,8 @@ use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use unlost_core::{
-    copy_missing, create_manifest, ensure_outside, join_relative, write_report, CopyOutcome,
-    FilterOptions, HashAlgorithm, Issue, ManifestOutcome, Progress, ReportFormat, Source,
+    copy_missing, create_manifest, join_relative, write_report, CopyOutcome, FilterOptions,
+    HashAlgorithm, Issue, ManifestOutcome, ManifestOutput, Progress, ReportFormat, Source,
     VerifyOptions, VerifyReport, DEFAULT_IGNORE,
 };
 
@@ -162,13 +162,19 @@ async fn save_manifest<R: Runtime>(
     filter: FilterOptions,
     parallel_files: usize,
 ) -> CmdResult<FingerprintResult> {
-    ensure_outside(&output, &folder).map_err(message)?;
     run_job(&app, move |progress| {
+        let files = ManifestOutput {
+            folder: &folder,
+            path: &output,
+            checksums: false,
+            overwrite: true,
+        };
+        files.validate(algorithm)?;
         match create_manifest(&folder, algorithm, &filter, parallel_files, progress)? {
             ManifestOutcome::Unreadable(issues) => Ok(FingerprintResult::Unreadable { issues }),
             ManifestOutcome::Complete(manifest) => {
                 progress.check()?;
-                manifest.save(&output)?;
+                files.save(&manifest)?;
                 Ok(FingerprintResult::Saved {
                     output,
                     algorithm,

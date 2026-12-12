@@ -1,6 +1,6 @@
-use std::fs::{self, File};
-use std::io::{BufReader, BufWriter, Write};
-use std::path::Path;
+use std::fs::File;
+use std::io::{BufReader, Write};
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use chrono::{DateTime, Utc};
@@ -8,8 +8,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::filter::{Filter, FilterOptions};
 use crate::hash::{hash_file, HashAlgorithm};
+use crate::output::{check_output, PendingFile};
 use crate::parallel::for_each_parallel;
-use crate::paths::join_relative;
+use crate::paths::{ensure_outside, join_relative};
 use crate::scan::{scan_folder, Issue};
 use crate::{Error, Progress, Result};
 
@@ -166,15 +167,6 @@ impl Manifest {
         Ok(manifest)
     }
 
-    /// Writes the manifest as JSON. Writes to a temporary file first so an existing
-    /// manifest is never left half-written.
-    pub fn save(&self, path: &Path) -> Result<()> {
-        write_atomically(path, |out| {
-            serde_json::to_writer_pretty(&mut *out, self).map_err(std::io::Error::other)?;
-            out.write_all(b"\n")
-        })
-    }
-
     /// A checksum list in the format of `b3sum` / `sha256sum`, usable with their
     /// `--check` option from inside the fingerprinted folder.
     pub fn checksum_list(&self) -> String {
@@ -189,27 +181,48 @@ impl Manifest {
     }
 }
 
-/// Writes `path` via a sibling temporary file that is renamed into place.
-pub(crate) fn write_atomically(
-    path: &Path,
-    write: impl FnOnce(&mut BufWriter<File>) -> std::io::Result<()>,
-) -> Result<()> {
-    let file_name = path
-        .file_name()
-        .ok_or_else(|| Error::Invalid(format!("not a file path: {}", path.display())))?;
-    let mut tmp_name = file_name.to_owned();
-    tmp_name.push(".tmp");
-    let tmp = path.with_file_name(tmp_name);
+/// The two outputs of a single fingerprint operation share an overwrite policy.
+pub struct ManifestOutput<'a> {
+    pub folder: &'a Path,
+    pub path: &'a Path,
+    pub checksums: bool,
+    pub overwrite: bool,
+}
 
-    let result = (|| {
-        let mut out = BufWriter::new(File::create(&tmp)?);
-        write(&mut out)?;
-        out.into_inner().map_err(|e| e.into_error())?.sync_all()?;
-        fs::rename(&tmp, path)
-    })();
-    if let Err(e) = result {
-        let _ = fs::remove_file(&tmp);
-        return Err(Error::io(path, e));
+impl ManifestOutput<'_> {
+    /// Check for conflicts before reading the originals.
+    pub fn validate(&self, algorithm: HashAlgorithm) -> Result<Option<PathBuf>> {
+        let list = self
+            .checksums
+            .then(|| self.path.with_extension(algorithm.checksum_extension()));
+        if let Some(list) = &list {
+            if self.path.as_os_str().eq_ignore_ascii_case(list.as_os_str()) {
+                return Err(Error::Invalid(
+                    "Use different file names for the fingerprint and its checksum list.".into(),
+                ));
+            }
+        }
+        for path in std::iter::once(self.path).chain(list.as_deref()) {
+            ensure_outside(path, self.folder)?;
+            check_output(path, self.overwrite)?;
+        }
+        Ok(list)
     }
-    Ok(())
+
+    /// Stage both files before replacing either one. Recheck the paths after hashing.
+    pub fn save(&self, manifest: &Manifest) -> Result<Option<PathBuf>> {
+        let list = self.validate(manifest.algorithm)?;
+        let mut json = PendingFile::new(self.path, self.overwrite)?;
+        json.write(|out| {
+            serde_json::to_writer_pretty(&mut *out, manifest).map_err(std::io::Error::other)?;
+            out.write_all(b"\n")
+        })?;
+        if let Some(path) = &list {
+            let mut sums = PendingFile::new(path, self.overwrite)?;
+            sums.write(|out| out.write_all(manifest.checksum_list().as_bytes()))?;
+            sums.publish()?;
+        }
+        json.publish()?;
+        Ok(list)
+    }
 }
