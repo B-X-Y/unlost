@@ -448,12 +448,13 @@ function renderResults() {
   const algorithm = ALGORITHMS[report.options.algorithm] || report.options.algorithm;
   const backups = report.destinations.length;
   const problems = report.sourceIssues.length + report.destinations.reduce((sum, d) => sum + problemCount(d.summary), 0);
-  const ok = problems === 0;
+  const ok = problems === 0 && report.sourceFiles > 0;
   const seconds = (new Date(report.finishedAt) - new Date(report.startedAt)) / 1000;
   const fromManifest = report.source.kind === 'manifest';
 
+  const subject = report.sourceFiles === 1 ? '1 file is' : `All ${plural(report.sourceFiles, 'file')} are`;
   const title = ok
-    ? `All ${plural(report.sourceFiles, 'file')} ${quick ? 'are present' : 'are safely backed up'}${backups > 1 ? ` in all ${backups} backups` : ''}`
+    ? `${subject} ${quick ? 'present' : 'safely backed up'}${backups > 1 ? ` in all ${backups} backups` : ''}`
     : `${plural(problems, 'problem')} found`;
   const method = quick ? 'Quick check (names and sizes)' : `Full check with ${algorithm}`;
   const detail = [
@@ -488,7 +489,7 @@ function renderResults() {
 
   if (backups > 1) {
     children.push(h('div', { class: 'dest-tabs', role: 'tablist' }, report.destinations.map((d, i) => {
-      const n = problemCount(d.summary);
+      const n = problemCount(d.summary) + report.sourceIssues.length;
       return h('button', {
         class: 'dest-tab', role: 'tab', 'aria-selected': String(i === state.activeDest), title: d.path,
         onclick: () => { state.activeDest = i; state.filter = n ? 'problems' : 'all'; state.search = ''; state.limit = 500; renderResults(); },
@@ -536,7 +537,7 @@ function renderDestination(report, dest) {
 
   const head = h('div', { class: 'result-head' },
     h('div', { class: 'result-title' },
-      h('span', { class: `dot ${problemCount(s) ? 'bad' : 'ok'}` }),
+      h('span', { class: `dot ${problemCount(s) || report.sourceIssues.length ? 'bad' : 'ok'}` }),
       h('h2', { text: baseName(dest.path) }),
       h('span', { class: 'path-full', text: dest.path }),
       h('button', { class: 'btn small', onclick: () => reveal(dest.path) }, icon('reveal'), 'Open folder')),

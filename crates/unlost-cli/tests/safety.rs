@@ -1,0 +1,56 @@
+use std::fs;
+use std::path::Path;
+use std::process::Command;
+
+fn folders() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    for name in ["src", "dst"] {
+        fs::create_dir(dir.path().join(name)).unwrap();
+    }
+    dir
+}
+
+fn check(dir: &Path, args: &[&str], expected: i32) -> String {
+    let output = Command::new(env!("CARGO_BIN_EXE_unlost"))
+        .current_dir(dir)
+        .args(args)
+        .arg("--quiet")
+        .output()
+        .unwrap();
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(output.status.code(), Some(expected), "{args:?}\n{text}");
+    text
+}
+
+#[test]
+fn no_selected_files_never_pass_or_replace_an_earlier_fingerprint() {
+    let temp = folders();
+    let dir = temp.path();
+    check(dir, &["verify", "src", "dst"], 2);
+    fs::write(dir.join("src/a.jpg"), b"").unwrap();
+    check(dir, &["verify", "src", "dst"], 1);
+    check(dir, &["manifest", "src", "-o", "a.json"], 0);
+    let original = fs::read(dir.join("a.json")).unwrap();
+    for source in ["src", "a.json"] {
+        let msg = check(
+            dir,
+            &["verify", source, "dst", "--only", "mov", "--quick"],
+            2,
+        );
+        assert!(msg.contains("No original files"));
+    }
+    check(
+        dir,
+        &[
+            "manifest", "src", "-o", "a.json", "--force", "--ignore", "*",
+        ],
+        2,
+    );
+    assert_eq!(fs::read(dir.join("a.json")).unwrap(), original);
+    fs::write(dir.join("dst/a.jpg"), b"").unwrap();
+    check(dir, &["verify", "a.json", "dst"], 0);
+}

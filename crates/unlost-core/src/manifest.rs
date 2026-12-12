@@ -66,6 +66,9 @@ pub fn create_manifest(
     let filter = Filter::new(filter)?;
     progress.begin_stage("Listing files", 0, 0);
     let scan = scan_folder(root, &filter, &[], progress)?;
+    if scan.files.is_empty() && scan.issues.is_empty() {
+        return Err(Error::NoOriginals);
+    }
     let total_bytes: u64 = scan.files.iter().map(|f| f.size).sum();
     progress.begin_stage(
         format!("Fingerprinting with {}", algorithm.label()),

@@ -150,7 +150,7 @@ impl Summary {
     }
 
     pub fn is_ok(&self) -> bool {
-        self.problems() == 0
+        self.source_files != 0 && self.problems() == 0
     }
 }
 
@@ -186,7 +186,10 @@ impl VerifyReport {
     /// True when every source file is confirmed present (and identical, for hash
     /// mode) in every backup.
     pub fn is_ok(&self) -> bool {
-        self.source_issues.is_empty() && self.destinations.iter().all(|d| d.summary.is_ok())
+        self.source_files != 0
+            && self.source_issues.is_empty()
+            && !self.destinations.is_empty()
+            && self.destinations.iter().all(|d| d.summary.is_ok())
     }
 }
 
@@ -229,6 +232,10 @@ pub fn verify(
     let filter = Filter::new(&options.filter)?;
 
     let originals = load_originals(source, destinations, &filter, &mut options, progress)?;
+    // An unreadable source still needs a report with the original scan errors.
+    if originals.files.is_empty() && originals.issues.is_empty() {
+        return Err(Error::NoOriginals);
+    }
     let source_files = originals.files.len() as u64;
     let source_bytes = originals.files.iter().map(|f| f.size).sum();
 

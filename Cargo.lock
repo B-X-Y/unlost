@@ -4242,6 +4242,7 @@ dependencies = [
  "console",
  "ctrlc",
  "indicatif",
+ "tempfile",
  "unlost-core",
 ]
 

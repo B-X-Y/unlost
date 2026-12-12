@@ -16,6 +16,9 @@ pub enum Error {
     #[error("not found or not a folder: {}", .0.display())]
     NotAFolder(PathBuf),
 
+    #[error("No original files were selected. Check the source and file filters.")]
+    NoOriginals,
+
     #[error("invalid pattern `{pattern}`: {message}")]
     Pattern { pattern: String, message: String },
 
