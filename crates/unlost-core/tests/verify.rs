@@ -255,6 +255,16 @@ fn manifest_round_trip_and_bit_rot_detection() {
         FileStatus::Corrupted
     );
 
+    // Losing a row must invalidate the fingerprint even if the remaining files match.
+    let mut broken = loaded.clone();
+    broken.files.pop();
+    let damaged = out.path().join("damaged.json");
+    fs::write(&damaged, serde_json::to_vec(&broken).unwrap()).unwrap();
+    assert!(Manifest::load(&damaged).is_err());
+    broken.file_count -= 1;
+    fs::write(&damaged, serde_json::to_vec(&broken).unwrap()).unwrap();
+    assert!(Manifest::load(&damaged).is_err());
+
     // Not a manifest.
     fs::write(out.path().join("other.json"), b"{\"hello\": 1}").unwrap();
     let err = Manifest::load(&out.path().join("other.json")).unwrap_err();

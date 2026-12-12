@@ -85,12 +85,12 @@ description: "How Unlost compares files, keeps your originals read-only, copies 
   "createdAt": "2026-12-09T08:30:00Z",
   "root": "E:\\",
   "algorithm": "blake3",
-  "fileCount": 412,
-  "totalBytes": 31567435776,
+  "fileCount": 1,
+  "totalBytes": 3,
   "files": [
     {
-      "path": "DCIM/100EOSR5/IMG_0001.CR3",
-      "size": 48213504,
+      "path": "notes.txt",
+      "size": 3,
       "modified": "2026-12-08T14:02:11Z",
       "hash": "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"
     }
@@ -105,7 +105,7 @@ description: "How Unlost compares files, keeps your originals read-only, copies 
               <tr><td><code>createdAt</code></td><td>When it was made, in UTC</td></tr>
               <tr><td><code>root</code></td><td>The folder that was fingerprinted</td></tr>
               <tr><td><code>algorithm</code></td><td><code>blake3</code> or <code>sha256</code></td></tr>
-              <tr><td><code>fileCount</code>, <code>totalBytes</code></td><td>Totals, for a quick sanity check</td></tr>
+              <tr><td><code>fileCount</code>, <code>totalBytes</code></td><td>Totals checked against the file list when opening a fingerprint</td></tr>
               <tr><td><code>files[].path</code></td><td>Path from the top folder, with <code>/</code> separators</td></tr>
               <tr><td><code>files[].size</code></td><td>Size in bytes</td></tr>
               <tr><td><code>files[].modified</code></td><td>Modification time, when the system provides one</td></tr>

@@ -165,10 +165,10 @@ A fingerprint is plain JSON, so other tools can read it too:
   "createdAt": "2026-12-09T08:30:00Z",
   "root": "E:\\",
   "algorithm": "blake3",
-  "fileCount": 412,
-  "totalBytes": 25312051200,
+  "fileCount": 1,
+  "totalBytes": 3,
   "files": [
-    { "path": "DCIM/100CANON/IMG_0001.CR3", "size": 61440000, "modified": "2026-12-08T14:02:11Z", "hash": "6437b3ac…" }
+    { "path": "notes.txt", "size": 3, "modified": "2026-12-08T14:02:11Z", "hash": "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85" }
   ]
 }
 ```

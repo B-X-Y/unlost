@@ -143,11 +143,25 @@ impl Manifest {
         if manifest.format != MANIFEST_FORMAT {
             return Err(invalid(format!("unexpected format `{}`", manifest.format)));
         }
-        if manifest.version > MANIFEST_VERSION {
+        if manifest.version != MANIFEST_VERSION {
             return Err(invalid(format!(
-                "made by a newer version of Unlost (manifest version {})",
+                "unsupported manifest version {}",
                 manifest.version
             )));
+        }
+        let mut remaining = manifest.total_bytes;
+        for entry in &manifest.files {
+            remaining = remaining
+                .checked_sub(entry.size)
+                .ok_or_else(|| invalid("file sizes exceed the recorded total".into()))?;
+            if entry.hash.len() != 64 || !entry.hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return Err(invalid(format!("invalid hash for {}", entry.path)));
+            }
+        }
+        if remaining != 0 || manifest.files.len() as u64 != manifest.file_count {
+            return Err(invalid(
+                "file count or byte total disagrees with the file list".into(),
+            ));
         }
         Ok(manifest)
     }
