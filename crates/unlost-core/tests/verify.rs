@@ -229,11 +229,13 @@ fn manifest_round_trip_and_bit_rot_detection() {
         &Progress::new(),
     )
     .unwrap();
-    assert!(outcome.issues.is_empty());
-    assert_eq!(outcome.manifest.file_count, 4);
-    outcome.manifest.save(&manifest_path).unwrap();
+    let ManifestOutcome::Complete(manifest) = outcome else {
+        panic!("all the originals should be readable");
+    };
+    assert_eq!(manifest.file_count, 4);
+    manifest.save(&manifest_path).unwrap();
     let loaded = Manifest::load(&manifest_path).unwrap();
-    assert_eq!(loaded, outcome.manifest);
+    assert_eq!(loaded, manifest);
     assert!(loaded
         .checksum_list()
         .contains("  DCIM/100CANON/IMG_0001.CR3\n"));

@@ -106,3 +106,44 @@ fn report_cannot_replace_a_backup_or_the_input_fingerprint() {
         .unwrap()
         .contains("a.json"));
 }
+
+#[cfg(any(windows, unix))]
+#[test]
+fn one_unreadable_item_preserves_both_previous_outputs() {
+    let temp = folders();
+    let dir = temp.path();
+    fs::write(dir.join("src/good"), b"photo").unwrap();
+    fs::write(dir.join("ref.json"), b"earlier fingerprint").unwrap();
+    fs::write(dir.join("ref.b3"), b"earlier list").unwrap();
+    let path = dir.join("src/bad");
+    #[cfg(unix)]
+    let _blocked = std::os::unix::net::UnixDatagram::bind(path).unwrap();
+    #[cfg(windows)]
+    let _blocked = {
+        use std::os::windows::fs::OpenOptionsExt;
+        fs::File::options()
+            .write(true)
+            .create_new(true)
+            .share_mode(0)
+            .open(path)
+            .unwrap()
+    };
+    let message = check(
+        dir,
+        &[
+            "manifest",
+            "src",
+            "-o",
+            "ref.json",
+            "--force",
+            "--checksums",
+        ],
+        1,
+    );
+    assert!(message.contains("bad") && message.contains("not saved"));
+    assert_eq!(
+        fs::read(dir.join("ref.json")).unwrap(),
+        b"earlier fingerprint"
+    );
+    assert_eq!(fs::read(dir.join("ref.b3")).unwrap(), b"earlier list");
+}

@@ -77,7 +77,7 @@ description: "How Unlost compares files, keeps your originals read-only, copies 
         <p>Corrupted and wrong-size copies are reported but never replaced automatically; deleting a file from a backup is always your decision.</p>
 
         <h2 id="fingerprint-format">Fingerprint format</h2>
-        <p>A fingerprint is plain, pretty-printed JSON, readable by any tool:</p>
+        <p>Unlost saves a fingerprint only after reading every selected item. This example shows the JSON for one file containing <code>abc</code>.</p>
         <pre class="code">{
   "format": "unlost-manifest",
   "version": 1,

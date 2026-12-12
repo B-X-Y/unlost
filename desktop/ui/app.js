@@ -748,13 +748,21 @@ async function createFingerprint() {
       filter: filterOptions(),
       parallelFiles: Number(settings.parallelFiles) || 1,
     });
-    const hasIssues = saved.issues.length > 0;
-    $('#fp-result').replaceChildren(h('section', { class: `card done-card ${hasIssues ? 'bad' : ''}` },
-      h('div', { class: 'verdict-icon' }, icon(hasIssues ? 'alert' : 'check')),
+    if (saved.status !== 'saved') {
+      $('#fp-result').replaceChildren(h('section', { class: 'card done-card bad' },
+        h('div', { class: 'verdict-icon' }, icon('alert')),
+        h('div', { class: 'grow fingerprint-errors' },
+          h('strong', { text: 'Fingerprint not saved' }),
+          h('span', { text: `Could not read ${plural(saved.issues.length, 'item')}. Resolve the errors and try again.` }),
+          h('ul', {}, saved.issues.slice(0, 50).map((issue) => h('li', { text: `${issue.path || '(top folder)'} — ${issue.message}` })),
+            saved.issues.length > 50 && h('li', { text: `… and ${fmtCount(saved.issues.length - 50)} more` })))));
+      return;
+    }
+    $('#fp-result').replaceChildren(h('section', { class: 'card done-card' },
+      h('div', { class: 'verdict-icon' }, icon('check')),
       h('div', { class: 'grow' },
         h('strong', { text: `Fingerprint of ${plural(saved.fileCount, 'file')} (${fmtBytes(saved.totalBytes)}) saved with ${ALGORITHMS[saved.algorithm]}` }),
-        h('span', { class: 'path-full', text: saved.output }),
-        hasIssues && h('span', { class: 'small', text: `${plural(saved.issues.length, 'item')} could not be read and ${saved.issues.length === 1 ? 'is' : 'are'} not included: ${saved.issues.slice(0, 5).map((i) => i.path || '(top folder)').join(', ')}${saved.issues.length > 5 ? '…' : ''}` })),
+        h('span', { class: 'path-full', text: saved.output })),
       h('button', { class: 'btn', onclick: () => reveal(saved.output) }, icon('reveal'), 'Show file'),
       h('button', {
         class: 'btn primary',

@@ -16,8 +16,8 @@ use console::style;
 use indicatif::{ProgressBar, ProgressStyle};
 use unlost_core::{
     copy_missing, create_manifest, ensure_outside, verify, write_report, FileStatus, FilterOptions,
-    HashAlgorithm, Progress, ReportFormat, Source, VerifyMode, VerifyOptions, VerifyReport,
-    DEFAULT_IGNORE,
+    HashAlgorithm, ManifestOutcome, Progress, ReportFormat, Source, VerifyMode, VerifyOptions,
+    VerifyReport, DEFAULT_IGNORE,
 };
 
 #[derive(Parser)]
@@ -327,12 +327,27 @@ fn run_manifest(args: ManifestArgs, progress: &Progress) -> Result<ExitCode> {
             progress,
         )
     })?;
-    let manifest = &outcome.manifest;
+    let manifest = match outcome {
+        ManifestOutcome::Complete(manifest) => manifest,
+        ManifestOutcome::Unreadable(issues) => {
+            eprintln!(
+                "{}",
+                style("Fingerprint not saved. Resolve the read errors and try again.")
+                    .red()
+                    .bold()
+            );
+            for issue in issues {
+                eprintln!("  {}: {}", display_path(&issue.path), issue.message);
+            }
+            return Ok(ExitCode::from(1));
+        }
+    };
+    progress.check()?;
     manifest.save(&output)?;
     println!(
-        "Saved a {} fingerprint of {} files ({}) to {}",
+        "Saved a {} fingerprint of {} ({}) to {}",
         manifest.algorithm.label(),
-        count(manifest.file_count),
+        file_count(manifest.file_count),
         bytes(manifest.total_bytes),
         output.display()
     );
@@ -343,24 +358,7 @@ fn run_manifest(args: ManifestArgs, progress: &Progress) -> Result<ExitCode> {
             .with_context(|| format!("could not write {}", list.display()))?;
         println!("Checksum list saved to {}", list.display());
     }
-
-    if outcome.issues.is_empty() {
-        Ok(ExitCode::SUCCESS)
-    } else {
-        println!(
-            "\n{}",
-            style(format!(
-                "{} item(s) could not be read and are not in the manifest:",
-                outcome.issues.len()
-            ))
-            .red()
-            .bold()
-        );
-        for issue in &outcome.issues {
-            println!("  {}: {}", display_path(&issue.path), issue.message);
-        }
-        Ok(ExitCode::from(1))
-    }
+    Ok(ExitCode::SUCCESS)
 }
 
 fn print_report(report: &VerifyReport, all: bool) {

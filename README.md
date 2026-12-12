@@ -155,7 +155,9 @@ Exit code `0` means the selected check passed or the fingerprint was saved. A qu
 
 ## 🧾 Fingerprint format
 
-A fingerprint is plain JSON, so other tools can read it too:
+Unlost saves a fingerprint only when at least one file was selected and every selected item was readable. If a read fails, it lists the errors and leaves both outputs untouched.
+
+The fingerprint is plain JSON. This example covers a single file containing `abc`.
 
 ```json
 {

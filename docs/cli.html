@@ -112,7 +112,7 @@ unlost verify "D:\Photos\2026-12-09 Wedding.unlost.json" "D:\Photos\2026-12-09 W
           <div><dt><code>-q, --quiet</code></dt><dd>Don't show the progress bar.</dd></div>
           <div><dt><code>--ignore</code>, <code>--no-default-ignores</code>, <code>--only</code></dt><dd>See <a href="#filters">File filters</a>.</dd></div>
         </dl>
-        <p>If some files or folders can't be read, they are listed, left out of the fingerprint, and the exit code is <code>1</code>.</p>
+        <p>If any selected item is unreadable, Unlost lists the errors, leaves both outputs untouched and exits with <code>1</code>.</p>
         <p>Checksum lists use the standard <code>HASH␣␣path</code> format with paths relative to the folder, so run the check from inside it:</p>
         <pre class="code">unlost manifest /media/card -o ~/card.unlost.json --algorithm sha256 --checksums
 cd /media/card &amp;&amp; sha256sum --check ~/card.unlost.sha256</pre>
@@ -130,9 +130,9 @@ cd /media/card &amp;&amp; sha256sum --check ~/card.unlost.sha256</pre>
           <table>
             <thead><tr><th>Code</th><th><code>verify</code></th><th><code>manifest</code></th></tr></thead>
             <tbody>
-              <tr><td><code>0</code></td><td>Every file is safely in every backup</td><td>Fingerprint saved with every file</td></tr>
-              <tr><td><code>1</code></td><td>Problems found (after <code>--copy-missing</code>: problems remain)</td><td>Saved, but some files couldn't be read</td></tr>
-              <tr><td><code>2</code></td><td colspan="2">The command couldn't run: a wrong argument, a folder that doesn't exist, a report or fingerprint inside the originals, or cancelled with <kbd>Ctrl</kbd>+<kbd>C</kbd></td></tr>
+              <tr><td><code>0</code></td><td>All selected files passed the requested check</td><td>Fingerprint saved for all selected files</td></tr>
+              <tr><td><code>1</code></td><td>Problems found (after <code>--copy-missing</code>: problems remain)</td><td>Unreadable items prevented saving</td></tr>
+              <tr><td><code>2</code></td><td colspan="2">The operation could not run or was cancelled. Check the arguments, output locations, source folder and filters. At least one original file must be selected.</td></tr>
             </tbody>
           </table>
         </div>

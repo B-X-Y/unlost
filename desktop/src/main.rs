@@ -17,8 +17,8 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use unlost_core::{
     copy_missing, create_manifest, ensure_outside, join_relative, write_report, CopyOutcome,
-    FilterOptions, HashAlgorithm, Issue, Progress, ReportFormat, Source, VerifyOptions,
-    VerifyReport, DEFAULT_IGNORE,
+    FilterOptions, HashAlgorithm, Issue, ManifestOutcome, Progress, ReportFormat, Source,
+    VerifyOptions, VerifyReport, DEFAULT_IGNORE,
 };
 
 /// Error text the page recognises as "the user cancelled".
@@ -135,13 +135,21 @@ async fn export_report<R: Runtime>(app: AppHandle<R>, path: PathBuf) -> CmdResul
 }
 
 #[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ManifestSaved {
-    output: PathBuf,
-    algorithm: HashAlgorithm,
-    file_count: u64,
-    total_bytes: u64,
-    issues: Vec<Issue>,
+#[serde(
+    tag = "status",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+enum FingerprintResult {
+    Saved {
+        output: PathBuf,
+        algorithm: HashAlgorithm,
+        file_count: u64,
+        total_bytes: u64,
+    },
+    Unreadable {
+        issues: Vec<Issue>,
+    },
 }
 
 /// Fingerprints `folder` and saves the manifest to `output` (never inside `folder`).
@@ -153,18 +161,22 @@ async fn save_manifest<R: Runtime>(
     algorithm: HashAlgorithm,
     filter: FilterOptions,
     parallel_files: usize,
-) -> CmdResult<ManifestSaved> {
+) -> CmdResult<FingerprintResult> {
     ensure_outside(&output, &folder).map_err(message)?;
     run_job(&app, move |progress| {
-        let outcome = create_manifest(&folder, algorithm, &filter, parallel_files, progress)?;
-        outcome.manifest.save(&output)?;
-        Ok(ManifestSaved {
-            output,
-            algorithm,
-            file_count: outcome.manifest.file_count,
-            total_bytes: outcome.manifest.total_bytes,
-            issues: outcome.issues,
-        })
+        match create_manifest(&folder, algorithm, &filter, parallel_files, progress)? {
+            ManifestOutcome::Unreadable(issues) => Ok(FingerprintResult::Unreadable { issues }),
+            ManifestOutcome::Complete(manifest) => {
+                progress.check()?;
+                manifest.save(&output)?;
+                Ok(FingerprintResult::Saved {
+                    output,
+                    algorithm,
+                    file_count: manifest.file_count,
+                    total_bytes: manifest.total_bytes,
+                })
+            }
+        }
     })
     .await
 }
@@ -463,6 +475,7 @@ mod tests {
             }),
         )
         .unwrap();
+        assert_eq!(saved["status"], "saved");
         assert_eq!(saved["fileCount"], 3);
         assert_eq!(saved["algorithm"], "sha256");
         let refused = invoke(

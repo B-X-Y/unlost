@@ -49,10 +49,10 @@ pub struct ManifestEntry {
 }
 
 #[derive(Debug, Clone)]
-pub struct ManifestOutcome {
-    pub manifest: Manifest,
-    /// Files and folders that could not be read and are therefore not in the manifest.
-    pub issues: Vec<Issue>,
+pub enum ManifestOutcome {
+    Complete(Manifest),
+    /// No fingerprint can be saved until every selected file has been read.
+    Unreadable(Vec<Issue>),
 }
 
 /// Fingerprints every file under `root`, reading each file once (read-only).
@@ -115,20 +115,20 @@ pub fn create_manifest(
         }
     }
 
-    Ok(ManifestOutcome {
-        manifest: Manifest {
-            format: MANIFEST_FORMAT.into(),
-            version: MANIFEST_VERSION,
-            tool_version: crate::VERSION.into(),
-            created_at: Utc::now(),
-            root: root.display().to_string(),
-            algorithm,
-            file_count: files.len() as u64,
-            total_bytes: files.iter().map(|f| f.size).sum(),
-            files,
-        },
-        issues,
-    })
+    if !issues.is_empty() {
+        return Ok(ManifestOutcome::Unreadable(issues));
+    }
+    Ok(ManifestOutcome::Complete(Manifest {
+        format: MANIFEST_FORMAT.into(),
+        version: MANIFEST_VERSION,
+        tool_version: crate::VERSION.into(),
+        created_at: Utc::now(),
+        root: root.display().to_string(),
+        algorithm,
+        file_count: files.len() as u64,
+        total_bytes,
+        files,
+    }))
 }
 
 impl Manifest {
