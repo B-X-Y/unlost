@@ -139,7 +139,7 @@ unlost verify D:\Photos\card-2026-12-09.unlost.json D:\Photos\Card
 
 `SOURCE` can be a folder or a fingerprint file. `--checksums` also writes a `b3sum`/`sha256sum`-compatible list next to the fingerprint.
 
-Exit codes make it easy to use in scripts and scheduled tasks: `0` everything is safely backed up, `1` problems found, `2` the check could not run (bad path, cancelled). The [command-line reference](https://unlost.dev/cli.html) covers every option.
+Exit code `0` means the selected check passed or the fingerprint was saved. A quick check compares names and sizes only. Exit code `1` means problems were found. Exit code `2` means the operation could not run, selected no originals, or was cancelled. The [command-line reference](https://unlost.dev/cli.html) covers every option.
 
 ### 🚦 What each result means
 

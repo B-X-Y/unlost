@@ -1,6 +1,6 @@
 //! `unlost`: verify backups from the command line or a scheduled task.
 //!
-//! Exit codes: 0 = every file is safely backed up, 1 = problems found,
+//! Exit codes: 0 = selected check passed, 1 = problems found,
 //! 2 = the check could not run (bad arguments, unreadable folder, cancelled).
 
 use std::path::PathBuf;
@@ -210,20 +210,17 @@ fn run_verify(args: VerifyArgs, progress: &Progress) -> Result<ExitCode> {
     println!();
     if problems == 0 {
         let backups = report.destinations.len();
-        println!(
-            "{}",
-            style(format!(
-                "✔ All {} files are safely in {}.",
-                count(report.source_files),
-                if backups == 1 {
-                    "the backup".to_string()
-                } else {
-                    format!("all {backups} backups")
-                }
-            ))
-            .green()
-            .bold()
-        );
+        let location = if backups == 1 {
+            "the backup".to_string()
+        } else {
+            format!("all {backups} backups")
+        };
+        let files = file_count(report.source_files);
+        let verdict = match report.options.mode {
+            VerifyMode::Quick => format!("Names and sizes match for {files} in {location}. Run a full check to verify contents."),
+            VerifyMode::Hash => format!("Verified {files} by content in {location}."),
+        };
+        println!("{}", style(format!("✔ {verdict}")).green().bold());
         Ok(ExitCode::SUCCESS)
     } else {
         println!(
@@ -373,8 +370,8 @@ fn print_report(report: &VerifyReport, all: bool) {
         }
     }
     println!(
-        "           {} files, {}",
-        count(report.source_files),
+        "           {}, {}",
+        file_count(report.source_files),
         bytes(report.source_bytes)
     );
     if quick {
@@ -534,6 +531,13 @@ fn display_path(path: &str) -> &str {
         "(top folder)"
     } else {
         path
+    }
+}
+
+fn file_count(n: u64) -> String {
+    match n {
+        1 => "1 file".to_string(),
+        _ => format!("{} files", count(n)),
     }
 }
 

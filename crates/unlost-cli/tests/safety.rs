@@ -54,3 +54,16 @@ fn no_selected_files_never_pass_or_replace_an_earlier_fingerprint() {
     fs::write(dir.join("dst/a.jpg"), b"").unwrap();
     check(dir, &["verify", "a.json", "dst"], 0);
 }
+
+#[test]
+fn quick_success_does_not_claim_a_content_match() {
+    let temp = folders();
+    let dir = temp.path();
+    fs::write(dir.join("src/a"), b"one").unwrap();
+    fs::write(dir.join("dst/a"), b"two").unwrap();
+    let msg = check(dir, &["verify", "src", "dst", "--quick"], 0);
+    assert!(msg.contains("Names and sizes match"));
+    assert!(msg.contains("full check"));
+    assert!(!msg.contains("safely"));
+    check(dir, &["verify", "src", "dst"], 1);
+}
