@@ -140,6 +140,13 @@ function loadSettings() {
 
 const settings = loadSettings();
 function saveSettings() {
+  if (state.checkInputs && state.checkInputs !== JSON.stringify(checkRequest())) {
+    clearCheck();
+  }
+  if (state.fingerprintInputs && state.fingerprintInputs !== JSON.stringify(fingerprintRequest())) {
+    state.fingerprintInputs = null;
+    $('#fp-result').replaceChildren();
+  }
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   } catch {
@@ -150,6 +157,8 @@ function saveSettings() {
 const state = {
   defaults: { version: '', ignore: [] },
   pathKinds: new Map(), // path -> 'folder' | 'file' | 'missing'
+  checkInputs: null,
+  fingerprintInputs: null,
   report: null,
   reportStale: false,
   activeDest: 0,
@@ -167,12 +176,25 @@ function filterOptions() {
   };
 }
 
-function verifyOptions(mode = settings.mode) {
+function checkRequest() {
   return {
-    mode,
-    algorithm: settings.algorithm,
+    source: { kind: settings.sourceKind, path: settings.source },
+    destinations: settings.backups.slice(),
+    options: {
+      mode: settings.mode,
+      algorithm: settings.algorithm,
+      filter: filterOptions(),
+      matching: { ignoreCase: settings.ignoreCase, normalizeUnicode: settings.normalizeUnicode },
+      parallelFiles: Number(settings.parallelFiles) || 1,
+    },
+  };
+}
+
+function fingerprintRequest() {
+  return {
+    folder: settings.fingerprintFolder,
+    algorithm: settings.fingerprintAlgorithm,
     filter: filterOptions(),
-    matching: { ignoreCase: settings.ignoreCase, normalizeUnicode: settings.normalizeUnicode },
     parallelFiles: Number(settings.parallelFiles) || 1,
   };
 }
@@ -304,6 +326,8 @@ async function chooseFolder(title) {
 }
 
 async function setSource(kind, path) {
+  // A different memory card can be mounted at the same path.
+  clearCheck();
   settings.sourceKind = kind;
   settings.source = path;
   saveSettings();
@@ -405,17 +429,27 @@ function renderRunState() {
   summary.replaceChildren(`${parts.join(' · ')}. `, h('button', { class: 'link', text: 'Change in Settings', onclick: () => showPage('settings') }));
 }
 
-async function runVerify(mode = settings.mode) {
+function clearCheck() {
+  state.checkInputs = null;
+  state.report = null;
+  state.reportStale = false;
+  $('#results').hidden = true;
+  $('#results').replaceChildren();
+}
+
+async function runVerify() {
   if (!settings.source || !settings.backups.length || state.busy) return;
+  clearCheck();
+  const request = checkRequest();
+  state.checkInputs = JSON.stringify(request);
   beginJob('Starting…');
   try {
-    const report = await invoke('run_verify', {
-      source: { kind: settings.sourceKind, path: settings.source },
-      destinations: settings.backups,
-      options: verifyOptions(mode),
-    });
+    const report = await invoke('run_verify', request);
+    if (!state.checkInputs) {
+      toast('Your selection changed during the check. Verify the new selection.', 'warn');
+      return;
+    }
     state.report = report;
-    state.reportStale = false;
     const firstBad = report.destinations.findIndex((d) => problemCount(d.summary) > 0);
     state.activeDest = Math.max(0, firstBad);
     state.filter = firstBad >= 0 ? 'problems' : 'all';
@@ -424,6 +458,7 @@ async function runVerify(mode = settings.mode) {
     renderResults();
     $('#results').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (err) {
+    clearCheck();
     if (isCancelled(err)) toast('Verification cancelled.', 'info');
     else showError(err);
   } finally {
@@ -468,17 +503,17 @@ function renderResults() {
     h('div', { class: `verdict ${ok ? 'ok' : 'bad'}` },
       h('div', { class: 'verdict-icon' }, icon(ok ? 'check' : 'alert')),
       h('div', {}, h('h2', { text: title }), h('p', { text: detail })),
-      h('button', { class: 'btn', onclick: () => runVerify(report.options.mode), 'data-busy-disable': true }, icon('refresh'), 'Check again')),
+      h('button', { class: 'btn', onclick: runVerify, 'data-busy-disable': true }, icon('refresh'), 'Check again')),
   ];
 
   if (state.reportStale) {
     children.push(h('div', { class: 'notice warn' }, icon('alert'),
       h('span', { text: 'Files were copied after this check, so these results are out of date.' }),
-      h('button', { class: 'btn small primary', text: 'Check again', onclick: () => runVerify(report.options.mode), 'data-busy-disable': true })));
+      h('button', { class: 'btn small primary', text: 'Check again', onclick: runVerify, 'data-busy-disable': true })));
   } else if (quick && ok) {
     children.push(h('div', { class: 'notice' },
       h('span', { text: 'A quick check confirms every file is there with the right size. It cannot see files that are damaged but still the right size.' }),
-      h('button', { class: 'btn small', text: 'Run full check', onclick: () => { settings.mode = 'hash'; saveSettings(); renderModes(); runVerify('hash'); }, 'data-busy-disable': true })));
+      h('button', { class: 'btn small', text: 'Run full check', onclick: () => { settings.mode = 'hash'; saveSettings(); renderModes(); runVerify(); }, 'data-busy-disable': true })));
   }
 
   if (report.sourceIssues.length) {
@@ -641,7 +676,7 @@ async function copyMissing(report, dest) {
     ],
     actions: [{ label: 'Cancel', value: false }, { label: 'Copy files', value: true, primary: true }],
   });
-  if (!go) return;
+  if (!go || state.report !== report || state.busy) return;
 
   beginJob('Copying missing files');
   let outcome;
@@ -660,8 +695,10 @@ async function copyMissing(report, dest) {
     endJob();
   }
 
-  state.reportStale = outcome.copied.length > 0;
-  renderResults();
+  if (state.report === report) {
+    state.reportStale ||= outcome.copied.length > 0;
+    renderResults();
+  }
   const body = [h('p', {
     text: outcome.copied.length
       ? `${plural(outcome.copied.length, 'file')} (${fmtBytes(outcome.bytesCopied)}) copied. Every copy was read back and matched the original (${ALGORITHMS[outcome.algorithm]}).`
@@ -681,10 +718,12 @@ async function copyMissing(report, dest) {
     body,
     actions: [{ label: 'Close', value: false }, { label: 'Check again now', value: true, primary: true }],
   });
-  if (again) await runVerify(report.options.mode);
+  if (again && state.report === report) await runVerify();
 }
 
 async function exportReport() {
+  const report = state.report;
+  if (!report || state.busy) return;
   let path;
   try {
     path = await invoke('pick_save_path', {
@@ -693,7 +732,7 @@ async function exportReport() {
       filters: [['CSV spreadsheet', ['csv']], ['JSON (complete report)', ['json']]],
     });
   } catch (err) { showError(err); return; }
-  if (!path) return;
+  if (!path || state.report !== report) return;
   try {
     await invoke('export_report', { path });
     toast(`Report saved to ${path}`, 'ok', { action: 'Show', onAction: () => reveal(path) });
@@ -727,7 +766,8 @@ function renderFingerprint() {
 }
 
 async function createFingerprint() {
-  const folder = settings.fingerprintFolder;
+  const request = fingerprintRequest();
+  const { folder } = request;
   if (!folder || state.busy) return;
   let output;
   try {
@@ -737,17 +777,25 @@ async function createFingerprint() {
       filters: [['Unlost fingerprint', ['json']]],
     });
   } catch (err) { showError(err); return; }
-  if (!output) return;
+  if (!output || state.busy) return;
+  const inputs = JSON.stringify(request);
+  if (inputs !== JSON.stringify(fingerprintRequest())) {
+    toast('The selection changed. Choose the fingerprint output again.', 'warn');
+    return;
+  }
 
+  $('#fp-result').replaceChildren();
+  state.fingerprintInputs = inputs;
   beginJob('Starting…');
   try {
-    const saved = await invoke('save_manifest', {
-      folder,
-      output,
-      algorithm: settings.fingerprintAlgorithm,
-      filter: filterOptions(),
-      parallelFiles: Number(settings.parallelFiles) || 1,
-    });
+    const saved = await invoke('save_manifest', { ...request, output });
+    if (saved.status === 'saved' && settings.sourceKind === 'manifest' && samePath(settings.source, saved.output)) {
+      clearCheck();
+    }
+    if (!state.fingerprintInputs) {
+      toast(saved.status === 'saved' ? `Fingerprint saved for the previous selection at ${output}` : 'Fingerprint not saved. Check the original files.', 'warn');
+      return;
+    }
     if (saved.status !== 'saved') {
       $('#fp-result').replaceChildren(h('section', { class: 'card done-card bad' },
         h('div', { class: 'verdict-icon' }, icon('alert')),

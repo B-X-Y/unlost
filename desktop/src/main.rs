@@ -106,6 +106,7 @@ async fn run_verify<R: Runtime>(
     destinations: Vec<PathBuf>,
     options: VerifyOptions,
 ) -> CmdResult<VerifyReport> {
+    *lock(&app.state::<AppState>().last_report) = None;
     let report = run_job(&app, move |progress| {
         unlost_core::verify(&source, &destinations, &options, progress)
     })
@@ -535,5 +536,8 @@ mod tests {
             .as_str()
             .unwrap()
             .contains("not a folder"));
+        let stale = out.path().join("stale.csv");
+        assert!(invoke(&webview, "export_report", json!({ "path": stale })).is_err());
+        assert!(!stale.exists());
     }
 }
