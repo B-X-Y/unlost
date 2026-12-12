@@ -31,7 +31,10 @@ Run the same checks the CI runs:
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
+node desktop/tests/check-ui.mjs
 ```
+
+The UI check opens a temporary copy of the page in headless Chrome with simulated Tauri commands. Set `CHROME_BIN` to use a different Chrome or Chromium executable. Building the app itself still requires no JavaScript tooling.
 
 - Add or update tests for behaviour you change, especially in `unlost-core`.
 - Keep the promise that originals are read-only: nothing may write to, rename or delete a file on the originals side.
