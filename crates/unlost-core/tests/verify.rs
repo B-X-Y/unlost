@@ -338,6 +338,62 @@ fn copy_rejects_paths_that_escape_the_folders() {
     assert_eq!(outcome.failed.len(), 1);
 }
 
+#[cfg(unix)]
+#[test]
+fn a_link_in_the_backup_cannot_redirect_copies_or_reports() {
+    let src = tree(&[("roll/sub/a.mov", b"original")]);
+    let dst = tree(&[]);
+    let outside = tree(&[]);
+    let link = dst.path().join("roll");
+    std::os::unix::fs::symlink(src.path(), &link).unwrap();
+    let report = run(src.path(), dst.path(), &VerifyOptions::default());
+    assert_eq!(report.destinations[0].summary.missing, 1);
+    let outcome = copy_missing(
+        src.path(),
+        dst.path(),
+        &["roll/sub/a.mov".to_string()],
+        HashAlgorithm::Sha256,
+        &Progress::new(),
+    )
+    .unwrap();
+    assert!(outcome.copied.is_empty());
+    assert_eq!(outcome.failed.len(), 1);
+    assert!(!src.path().join("sub").exists());
+    let alias = outside.path().join("alias");
+    std::os::unix::fs::symlink(dst.path(), &alias).unwrap();
+    assert!(write_report(&report, &alias.join("file.csv"), ReportFormat::Csv).is_err());
+    let dangling = outside.path().join("dangling");
+    std::os::unix::fs::symlink(src.path().join("new"), &dangling).unwrap();
+    assert!(write_report(&report, &dangling, ReportFormat::Json).is_err());
+    assert!(dangling.is_symlink());
+}
+
+#[test]
+fn temporary_names_do_not_belong_to_the_next_job() {
+    let src = tree(&[("image.jpg", b"original")]);
+    let dst = tree(&[("image.jpg.unlost-partial", b"other copy")]);
+    let out = tree(&[("result.json.tmp", b"other export")]);
+    let report = run(src.path(), dst.path(), &VerifyOptions::default());
+    write_report(&report, &out.path().join("result.json"), ReportFormat::Json).unwrap();
+    let result = copy_missing(
+        src.path(),
+        dst.path(),
+        &["image.jpg".into()],
+        HashAlgorithm::Blake3,
+        &Progress::new(),
+    )
+    .unwrap();
+    assert_eq!(result.copied, ["image.jpg"]);
+    assert_eq!(
+        fs::read(dst.path().join("image.jpg.unlost-partial")).unwrap(),
+        b"other copy"
+    );
+    assert_eq!(
+        fs::read(out.path().join("result.json.tmp")).unwrap(),
+        b"other export"
+    );
+}
+
 #[test]
 fn works_with_read_only_originals() {
     let src = tree(&photos());

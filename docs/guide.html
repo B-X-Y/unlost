@@ -134,7 +134,7 @@ sudo dnf install ./Unlost-*.x86_64.rpm</pre>
         <p>If a whole folder couldn't be read, a warning above the list says so: files inside it may show as missing until it can be read.</p>
 
         <h2 id="copy">Copy missing files</h2>
-        <p>When a backup is missing files and the originals are a folder, the results show <em>Copy N missing files</em>. Before anything happens, Unlost tells you how many files and how much data it will copy, from where and to where. Then, for each file:</p>
+        <p>Choose separate folders for copying. Neither folder can contain the other. When a backup is missing files and the originals are a folder, the results show <em>Copy N missing files</em>. Before anything happens, Unlost tells you how many files and how much data it will copy, from where and to where. Then, for each file:</p>
         <ol>
           <li>The original is read, never changed.</li>
           <li>The copy is written to a temporary <code>*.unlost-partial</code> file in the backup, keeping the same folders, and flushed to disk.</li>

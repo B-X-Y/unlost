@@ -69,6 +69,16 @@ fn quick_success_does_not_claim_a_content_match() {
 }
 
 #[test]
+fn parent_as_backup_cannot_receive_copies_inside_the_source() {
+    let temp = folders();
+    let dir = temp.path();
+    fs::create_dir(dir.join("src/src")).unwrap();
+    fs::write(dir.join("src/src/a"), b"movie").unwrap();
+    check(dir, &["verify", "src", ".", "--copy-missing"], 2);
+    assert!(!dir.join("src/a").exists());
+}
+
+#[test]
 fn report_cannot_replace_a_backup_or_the_input_fingerprint() {
     let temp = folders();
     let dir = temp.path();

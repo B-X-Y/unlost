@@ -61,15 +61,15 @@ description: "How Unlost compares files, keeps your originals read-only, copies 
         <p>Unlost is safe to run on a card you haven't backed up yet. That rests on a few rules in its core:</p>
         <ul>
           <li>Every read of an original goes through a single function that opens files <strong>for reading only</strong>. There's no code path that renames, moves, changes or deletes an original.</li>
-          <li>Unlost <strong>refuses to save anything inside the originals</strong>: reports and fingerprints have to go somewhere else.</li>
-          <li>If a backup folder is <strong>inside</strong> the originals, it is skipped when listing the originals, and copying into it is refused.</li>
+          <li>Save fingerprints and checksum lists outside the originals. Reports must also stay outside all checked backups and cannot replace the fingerprint used for verification.</li>
+          <li>If one folder contains the other, the scan leaves out the inner folder when listing the outer one. Copying requires separate folders.</li>
           <li>Writing happens only when you ask for it: saving a report or fingerprint elsewhere, or copying missing files into a backup.</li>
         </ul>
 
         <h2 id="copying">Copying safely</h2>
         <p><em>Copy missing files</em> (or <code>--copy-missing</code>) never trusts a copy it hasn't checked:</p>
         <ol>
-          <li>The original is read and written to <code>NAME.unlost-partial</code> in the backup, keeping the same folders, while it is hashed.</li>
+          <li>The original is read and written to a unique temporary file ending in <code>.unlost-partial</code> in the backup, keeping the same folders, while it is hashed.</li>
           <li>The temporary file is flushed to disk, then read back and hashed again.</li>
           <li>Only if both hashes match is it renamed to its real name, with the original's modification time where the drive supports it.</li>
           <li>If the file already exists in the backup, it is skipped and left untouched. If anything fails, or you cancel, the temporary file is removed.</li>

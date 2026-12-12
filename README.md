@@ -52,7 +52,8 @@ It comes as a 🖥️ desktop app and a ⌨️ command-line tool (`unlost`) for 
 ## 🔒 Your originals are read-only
 
 - Original files are only ever opened for reading. Unlost never renames, moves, changes or deletes them.
-- Unlost refuses to save a report or fingerprint inside the originals folder. If a backup folder sits inside the originals, that folder is skipped when listing the originals, and copying into it is refused.
+- Save fingerprints and checksum lists outside the originals. Save reports outside all folders being checked and use a different name from the input fingerprint.
+- If either folder is inside the other, Unlost excludes the inner folder when scanning the outer one. Copying requires separate folders.
 - Copying missing files is optional and writes only into the backup. Existing files are never overwritten. Each copy goes to a temporary `*.unlost-partial` file, is flushed to disk, read back and compared with the original by hash, and only then renamed into place.
 
 ## 📦 Installation

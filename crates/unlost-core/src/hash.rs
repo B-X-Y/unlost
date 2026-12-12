@@ -165,9 +165,17 @@ pub(crate) fn read_chunks(
 
 /// Hashes a file's contents, opening it read-only.
 pub fn hash_file(path: &Path, algorithm: HashAlgorithm, progress: &Progress) -> Result<String> {
-    let mut file = open_read_only(path)?;
+    hash_reader(&mut open_read_only(path)?, path, algorithm, progress)
+}
+
+pub(crate) fn hash_reader(
+    file: &mut File,
+    path: &Path,
+    algorithm: HashAlgorithm,
+    progress: &Progress,
+) -> Result<String> {
     let mut hasher = Hasher::new(algorithm);
-    read_chunks(&mut file, path, progress, |chunk| {
+    read_chunks(file, path, progress, |chunk| {
         hasher.update(chunk);
         Ok(())
     })?;
