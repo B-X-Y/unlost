@@ -12,7 +12,7 @@
           case 'defaults': return { ignore: [] };
           case 'path_kind': return 'folder';
           case 'run_verify': return verify(args);
-          case 'pick_save_path': return 'photos.json';
+          case 'pick_save_path': return fingerprint.output || 'photos.json';
           case 'save_manifest': return fingerprint;
           default: throw new Error('Unexpected command ' + name);
         }
@@ -85,11 +85,19 @@
     await handleDrop(['photos'], null);
     await setSource('manifest', 'photos.json');
     await pass();
-    fingerprint = { status: 'saved', fileCount: 1, totalBytes: 4, output: 'photos.json', algorithm: 'sha256' };
+    fingerprint = { status: 'saved', fileCount: 1, totalBytes: 4, output: 'photos.json', algorithm: 'sha256', invalidatedReport: true };
     await createFingerprint();
     check(clear(), 'Replacing the reference fingerprint retained its old verdict');
     const output = document.querySelector('#fp-result');
     check(output.querySelector('button'), 'Missing fingerprint actions');
+    await setSource('folder', 'another card');
+    await pass();
+    fingerprint = { ...fingerprint, output: 'outside/photos.json', invalidatedReport: false };
+    await createFingerprint();
+    check(!results.hidden, 'An unrelated save cleared the verification result');
+    fingerprint = { ...fingerprint, output: 'offsite/photos.json', invalidatedReport: true };
+    await createFingerprint();
+    check(clear(), 'Saving into a checked backup retained its successful verdict');
     fingerprint = { status: 'unreadable', issues: [{ path: 'lost.mov', message: 'Read error' }] };
     await createFingerprint();
     check(output.textContent.includes('lost.mov') && !output.querySelector('button'), 'Incomplete fingerprint offered for verification');

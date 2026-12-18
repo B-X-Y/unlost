@@ -25,12 +25,20 @@ impl ReportFormat {
     }
 }
 
+impl VerifyReport {
+    /// Check that a write leaves every input of this verification untouched.
+    pub fn ensure_output_outside(&self, path: &Path) -> Result<()> {
+        ensure_outside(path, self.source.path())?;
+        for dest in &self.destinations {
+            ensure_outside(path, &dest.path)?;
+        }
+        Ok(())
+    }
+}
+
 /// Reports can replace previous reports, but must stay clear of both sides of the check.
 pub fn write_report(report: &VerifyReport, path: &Path, format: ReportFormat) -> Result<()> {
-    ensure_outside(path, report.source.path())?;
-    for dest in &report.destinations {
-        ensure_outside(path, &dest.path)?;
-    }
+    report.ensure_output_outside(path)?;
     let mut output = PendingFile::new(path, true)?;
     output.write(|out| match format {
         ReportFormat::Json => {

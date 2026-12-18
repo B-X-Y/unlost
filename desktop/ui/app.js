@@ -789,7 +789,7 @@ async function createFingerprint() {
   beginJob('Starting…');
   try {
     const saved = await invoke('save_manifest', { ...request, output });
-    if (saved.status === 'saved' && settings.sourceKind === 'manifest' && samePath(settings.source, saved.output)) {
+    if (saved.status === 'saved' && saved.invalidatedReport) {
       clearCheck();
     }
     if (!state.fingerprintInputs) {

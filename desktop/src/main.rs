@@ -147,6 +147,7 @@ enum FingerprintResult {
         algorithm: HashAlgorithm,
         file_count: u64,
         total_bytes: u64,
+        invalidated_report: bool,
     },
     Unreadable {
         issues: Vec<Issue>,
@@ -163,6 +164,7 @@ async fn save_manifest<R: Runtime>(
     filter: FilterOptions,
     parallel_files: usize,
 ) -> CmdResult<FingerprintResult> {
+    let handle = app.clone();
     run_job(&app, move |progress| {
         let files = ManifestOutput {
             folder: &folder,
@@ -176,11 +178,17 @@ async fn save_manifest<R: Runtime>(
             ManifestOutcome::Complete(manifest) => {
                 progress.check()?;
                 files.save(&manifest)?;
+                let state = handle.state::<AppState>();
+                let mut last_report = lock(&state.last_report);
+                let invalidated_report = last_report
+                    .take_if(|report| report.ensure_output_outside(&output).is_err())
+                    .is_some();
                 Ok(FingerprintResult::Saved {
                     output,
                     algorithm,
                     file_count: manifest.file_count,
                     total_bytes: manifest.total_bytes,
+                    invalidated_report,
                 })
             }
         }
@@ -376,6 +384,66 @@ mod tests {
 
     fn filter(defaults: &Value) -> Value {
         json!({ "ignore": defaults["ignore"], "onlyExtensions": [] })
+    }
+
+    #[test]
+    fn saving_a_fingerprint_invalidates_only_affected_checks() {
+        let app = with_commands(mock_builder())
+            .build(mock_context(noop_assets()))
+            .unwrap();
+        let webview = WebviewWindowBuilder::new(&app, "main", Default::default())
+            .build()
+            .unwrap();
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        for folder in ["card", "backup", "offsite", "other"] {
+            write(root, &format!("{folder}/album/photo.json"), b"metadata");
+        }
+        let save = |path: &str| {
+            invoke(
+                &webview,
+                "save_manifest",
+                json!({
+                    "folder": root.join("other"),
+                    "output": root.join(path),
+                    "algorithm": "blake3",
+                    "filter": {},
+                    "parallelFiles": 1,
+                }),
+            )
+            .unwrap()
+        };
+        let export = || {
+            invoke(
+                &webview,
+                "export_report",
+                json!({ "path": root.join("check.csv") }),
+            )
+        };
+        let reference = "reference.json";
+        save(reference);
+        for (kind, source, target) in [
+            ("manifest", reference, reference),
+            ("folder", "card", "offsite/album/photo.json"),
+            ("folder", "card", "card/album/photo.json"),
+        ] {
+            let report = invoke(
+                &webview,
+                "run_verify",
+                json!({
+                    "source": { "kind": kind, "path": root.join(source) },
+                    "destinations": [root.join("backup"), root.join("offsite")],
+                    "options": {},
+                }),
+            )
+            .unwrap();
+            assert_eq!(report["destinations"][1]["summary"]["matched"], 1);
+            assert_eq!(save("unrelated.json")["invalidatedReport"], false);
+            export().unwrap();
+            assert_eq!(save(target)["invalidatedReport"], true);
+            assert!(export().is_err());
+            write(root, target, b"metadata");
+        }
     }
 
     #[test]

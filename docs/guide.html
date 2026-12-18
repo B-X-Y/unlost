@@ -156,6 +156,7 @@ sudo dnf install ./Unlost-*.x86_64.rpm</pre>
         </ul>
         <p>To make one, open the <em>Fingerprint</em> page, choose the folder and the hash, then <em>Create fingerprint…</em> and choose where to save it. Unlost refuses to save it inside the folder itself. To use it, open <em>Verify backup</em> and choose <em>Originals → Fingerprint file</em>.</p>
         <p>Fingerprints use the file filters from Settings. If the filters select no files or Unlost cannot read every selected item, it leaves the previous fingerprint untouched. Resolve the problem and try again. A fingerprint made with SHA-256 can also be checked with other tools; see <a href="cli.html#manifest">checksum lists</a>.</p>
+        <p>Saving a fingerprint inside a previously checked folder or replacing the fingerprint used in a check clears that check’s results. Run the check again before exporting a report.</p>
         <p>If a development build saved a fingerprint after reporting read errors, create a new one from the originals. Older fingerprints contain no record of those errors.</p>
 
         <h2 id="settings">Settings</h2>
