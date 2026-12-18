@@ -4254,6 +4254,7 @@ dependencies = [
  "chrono",
  "csv",
  "globset",
+ "same-file",
  "serde",
  "serde_json",
  "sha2",

@@ -113,6 +113,7 @@ unlost verify "D:\Photos\2026-12-09 Wedding.unlost.json" "D:\Photos\2026-12-09 W
           <div><dt><code>--ignore</code>, <code>--no-default-ignores</code>, <code>--only</code></dt><dd>See <a href="#filters">File filters</a>.</dd></div>
         </dl>
         <p>Unlost checks both output paths before reading the files. Without <code>--force</code>, an existing output stops the command. If any selected item is unreadable, Unlost lists the errors, leaves both outputs untouched and exits with <code>1</code>.</p>
+        <p>If saving the fingerprint fails after the checksum list was written, Unlost restores the previous list or removes the newly created one. If recovery fails, the error tells you where to find any saved copy of the previous list. A power failure can still interrupt the two separate file replacements.</p>
         <p>Checksum lists use the standard <code>HASH␣␣path</code> format with paths relative to the folder, so run the check from inside it:</p>
         <pre class="code">unlost manifest /media/card -o ~/card.unlost.json --algorithm sha256 --checksums
 cd /media/card &amp;&amp; sha256sum --check ~/card.unlost.sha256</pre>

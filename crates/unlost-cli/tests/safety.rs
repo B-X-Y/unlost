@@ -206,6 +206,40 @@ fn one_unreadable_item_preserves_both_previous_outputs() {
     assert_eq!(fs::read(dir.join("ref.b3")).unwrap(), b"earlier list");
 }
 
+#[cfg(windows)]
+#[test]
+fn locked_fingerprint_rolls_back_the_checksum_list() {
+    use std::os::windows::fs::OpenOptionsExt;
+
+    let temp = folders();
+    let dir = temp.path();
+    fs::write(dir.join("src/a"), b"new data").unwrap();
+    let json = dir.join("ref.json");
+    let list = dir.join("ref.b3");
+    fs::write(&json, b"previous fingerprint").unwrap();
+    // Allow reads but deny replacement after the checksum list has been published.
+    let _lock = fs::File::options()
+        .read(true)
+        .share_mode(1)
+        .open(&json)
+        .unwrap();
+    let args = [
+        "manifest",
+        "src",
+        "-o",
+        "ref.json",
+        "--force",
+        "--checksums",
+    ];
+    check(dir, &args, 2);
+    assert!(!list.exists());
+    fs::write(&list, b"previous list").unwrap();
+    check(dir, &args, 2);
+    assert_eq!(fs::read(&list).unwrap(), b"previous list");
+    assert_eq!(fs::read(&json).unwrap(), b"previous fingerprint");
+    assert_eq!(fs::read_dir(dir).unwrap().count(), 4);
+}
+
 #[cfg(unix)]
 #[test]
 fn generated_files_respect_the_same_umask_as_normal_files() {

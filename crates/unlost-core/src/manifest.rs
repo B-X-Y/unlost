@@ -220,9 +220,10 @@ impl ManifestOutput<'_> {
         if let Some(path) = &list {
             let mut sums = PendingFile::new(path, self.overwrite)?;
             sums.write(|out| out.write_all(manifest.checksum_list().as_bytes()))?;
-            sums.publish()?;
+            sums.publish_pair(json)?;
+        } else {
+            json.publish()?;
         }
-        json.publish()?;
         Ok(list)
     }
 }

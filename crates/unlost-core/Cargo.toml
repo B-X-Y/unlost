@@ -13,6 +13,7 @@ blake3 = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }
 csv = "1"
 globset = "0.4"
+same-file = "1"
 serde.workspace = true
 serde_json.workspace = true
 sha2 = "0.11"
